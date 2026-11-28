@@ -60,7 +60,7 @@ def _attempt(outline: Polygon, q: np.ndarray, qlab: np.ndarray, planes: list, th
     out = clean_facets(vectorise(lab, origin, pl2, ctx), outline, ctx)
     out, n_small = merge_small_facets(out, pl2, q, ctx)
     out, n_cop = merge_coplanar_facets(out, pl2, ctx)
-    out, n_flat = merge_flat_fitting(out, pl2, q, ctx) if p.flat_merge_fitting else (out, 0)
+    out, n_flat = merge_flat_fitting(out, pl2, q, qlab2, ctx) if p.flat_merge_fitting else (out, 0)
     diag["flat_merged"] = n_flat
     out, n_junk = absorb_flat_junk(out, pl2, ctx) if p.junk_absorb else (out, 0)
     out, n_encl = absorb_enclosed_flat(out, pl2, outline, ctx) if p.enclosed_flat_absorb else (out, 0)
