@@ -25,7 +25,7 @@ Engine and Tools entries below). A consumer must change: one totals key went and
   `local_slope`, `node_grid_m`, `chain_crease_tol_cells`, `same_plane_join_m`, `step_gap_zero_m`. Changed: `thin_radius_m` 0.55 to
   0.45 and `thin2_keep_radius_m` 0.35 to 0.2 under the new, unbiased radius. Measured on the tuning set: houses whose totals change
   under a pure translation 150 of 160 to 0; houses stable under a 0.1-0.2 m nudge of the outline 36% to 46%.
-- **Known:** the synthetic L roof with trees reads ridge + hip 4 ft long (its false headwall is gone); the roof edge still moves with the county outline (the edge finder), see `tools/roof_eval/README.md`.
+- **Known:** the synthetic L roof with trees is still a known failure (its false headwall is gone; its ridge reads 5% short, and 4 ft long when the outline is nudged in by 0.1 m); the roof edge still moves with the county outline (the edge finder), see `tools/roof_eval/README.md`.
 - **Tools:** `python -m tools.roof_eval stability` (pure translations and outline nudges; a dead engine fails it) and `roof-check`
   (library tests, synthetic gate, tuning split twice, stability) are new; gates 2c and 2d are removed.
 - The block-path engine, the older planes family, the agent paths and the verifier were removed in 0.6.0; the last commit that contains them is 2927c38.
