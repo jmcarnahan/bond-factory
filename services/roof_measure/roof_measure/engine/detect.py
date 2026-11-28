@@ -6,9 +6,10 @@ list of planes ``(a, b, c)`` and a label per point (-1 = not on a plane). Metres
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import shapely
-from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from shapely.geometry.base import BaseGeometry
 
@@ -18,6 +19,7 @@ from .normals import knn_normals
 from .params import EngineParams
 from .plane_math import compact, fit_plane, pdist, pitch_rise
 from .regularise import merge_identical, regularise
+from .support import support_of
 
 _DEAD_PLANE = np.array([0.0, 0.0, 1e9])
 
@@ -55,22 +57,6 @@ def merge_coplanar(pts: np.ndarray, lab: np.ndarray, planes: list, p: EnginePara
     return compact(lab, planes)
 
 
-def support_area(pm: np.ndarray, p: EngineParams) -> float:
-    """Area (m2) of the 0.35 m cells that hold at least one point."""
-    cells = len(set(map(tuple, np.floor(pm[:, :2] / p.support_cell_m).astype(int))))
-    return cells * p.support_cell_m ** 2
-
-
-def support_radius(pm: np.ndarray, p: EngineParams) -> float:
-    """Largest inscribed radius (m) of the closed 0.3 m support raster of the points."""
-    step = p.support_grid_m
-    ij = np.floor((pm[:, :2] - pm[:, :2].min(0)) / step).astype(int)
-    grid = np.zeros(tuple(ij.max(0) + 5), bool)
-    grid[ij[:, 0] + 2, ij[:, 1] + 2] = True
-    grid = ndi.binary_closing(grid, iterations=2)
-    return float(ndi.distance_transform_edt(grid).max() * step)
-
-
 def _is_good_small(rms: float, n: int, area: float, plane, p: EngineParams) -> bool:
     return (rms < p.good_small_rms_m and n >= p.plane_min_pts and area >= p.good_small_area_m2
             and pitch_rise(plane) >= p.good_small_pitch)
@@ -84,7 +70,8 @@ def _filter_first(pts: np.ndarray, lab: np.ndarray, planes: list, p: EngineParam
         n = int(m.sum())
         if n < p.plane_min_pts:
             continue
-        area = support_area(pts[m], p)
+        sup = support_of(pts[m], p)
+        area = sup.area
         rms = pdist(pl, pts[m]).std()
         good_small = _is_good_small(rms, n, area, pl, p)
         if area < p.plane_min_area_m2 and not good_small:
@@ -94,7 +81,7 @@ def _filter_first(pts: np.ndarray, lab: np.ndarray, planes: list, p: EngineParam
         steep = pitch_rise(pl)
         if steep > p.plane_pitch_max and not (steep <= p.plane_pitch_hard and area >= p.plane_steep_area_m2):
             continue  # steeper than a roof: wall, tree or noise, unless it is a big clean plane (a real 14-18/12 roof)
-        if support_radius(pts[m], p) < p.thin_radius_m and area < p.thin_area_m2 and not good_small:
+        if area < p.thin_area_m2 and not good_small and sup.radius() < p.thin_radius_m:
             continue
         keep.append(i)
     remap = {o: n for n, o in enumerate(keep)}
@@ -107,6 +94,7 @@ def _filter_second(pts: np.ndarray, lab: np.ndarray, planes: list, footprint: Ba
     """Second pass: strips and planes mostly outside the footprint are not facets."""
     changed = True
     buf = footprint.buffer(p.outside_buffer_m) if footprint is not None else None
+    sup: dict[int, tuple[float, float]] = {}  # per live plane (its returns do not change while others are dropped)
     while changed:
         ctx.check()
         changed = False
@@ -114,8 +102,10 @@ def _filter_second(pts: np.ndarray, lab: np.ndarray, planes: list, footprint: Ba
             m = lab == i
             if m.sum() == 0:
                 continue
-            area = support_area(pts[m], p)
-            rad = support_radius(pts[m], p)
+            if i not in sup:
+                s = support_of(pts[m], p)
+                sup[i] = (s.area, s.radius() if s.area < p.thin2_area_m2 else math.inf)  # the radius only reads below that
+            area, rad = sup[i]
             inside = shapely.contains_xy(buf, pts[m, 0], pts[m, 1]).mean() if buf is not None else 1.0
             rms = pdist(planes[i], pts[m]).std()
             gs = _is_good_small(rms, int(m.sum()), area, planes[i], p)

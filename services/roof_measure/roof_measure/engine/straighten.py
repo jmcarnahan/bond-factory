@@ -87,8 +87,9 @@ def _axis_snap(pts: np.ndarray, theta: float, tol_deg: float) -> np.ndarray:
     return _rot(w, theta, inv=True)
 
 
-def _simplify_chain(pts: np.ndarray, labs: tuple, planes: list, theta: float, p: EngineParams) -> np.ndarray:
-    """Simplify one chain with fixed ends. ``labs`` are the facet labels either side (None = outside)."""
+def _simplify_chain(pts: np.ndarray, labs: tuple, planes: list, theta: float, h: float, p: EngineParams) -> np.ndarray:
+    """Simplify one chain with fixed ends. ``labs`` are the facet labels either side (None = outside); ``h`` is the label
+    raster's cell (a crease chain is simplified by a share of a cell: its vertices are cell corners)."""
     if len(pts) <= 2:
         return pts
     col = p.chain_collinear_deg
@@ -101,7 +102,7 @@ def _simplify_chain(pts: np.ndarray, labs: tuple, planes: list, theta: float, p:
         dz = np.abs((pa[0] - pb[0]) * pts[:, 0] + (pa[1] - pb[1]) * pts[:, 1] + (pa[2] - pb[2]))
         crease = bool((dz / gd).max() < p.chain_crease_gap_m)  # every vertex close to the intersection line
     if crease:
-        return _drop_short_collinear(_dp(pts, p.chain_crease_tol_m), p.chain_crease_min_seg_m, col)
+        return _drop_short_collinear(_dp(pts, p.chain_crease_tol_cells * h), p.chain_crease_min_seg_m, col)
     ls0 = LineString([pts[0], pts[-1]])
     if ls0.length > 1e-6:
         dev = max(ls0.distance(Point(q)) for q in pts)
@@ -147,7 +148,7 @@ def _extend_to_outline(s: np.ndarray, labs: tuple, planes: list, outline: Polygo
 
 def _chains(items: list, outline: Polygon, tree, polys: list, p: EngineParams) -> list:
     """Junction-to-junction chains of the partition linework with the facet labels on their two sides."""
-    lines = shapely.union_all([q.exterior for q in polys] + [outline.exterior], grid_size=1e-3)
+    lines = shapely.union_all([q.exterior for q in polys] + [outline.exterior], grid_size=p.node_grid_m)
     merged = linemerge(lines)
     chains = list(merged.geoms) if hasattr(merged, "geoms") else [merged]
 
@@ -284,9 +285,11 @@ def _best_fit_facet(cell: Polygon, default: int | None, items: list, polys: list
     return best
 
 
-def straighten_partition(items: list, outline: Polygon, planes: list, theta: float, ctx: Ctx,
+def straighten_partition(items: list, outline: Polygon, planes: list, theta: float, h: float, ctx: Ctx,
                          q: np.ndarray | None = None) -> list:
-    """Straighten the shared linework of ``items`` (``[label, Polygon]``) inside ``outline``; returns new items."""
+    """Straighten the shared linework of ``items`` (``[label, Polygon]``) inside ``outline`` (label raster cell ``h``);
+    returns new items. The linework is noded on a ``node_grid_m`` lattice; the engine runs this stage in the roof's own
+    frame (localframe.py), so that lattice hangs on the roof's anchor."""
     p = ctx.p
     polys = [q for _, q in items]
     tree = shapely.STRtree(polys)
@@ -300,10 +303,10 @@ def straighten_partition(items: list, outline: Polygon, planes: list, theta: flo
             c[0] = newpos[2 * k]
         if 2 * k + 1 in newpos:
             c[-1] = newpos[2 * k + 1]
-        s = _dp(c, p.chain_closed_tol_m) if np.allclose(c[0], c[-1]) else _simplify_chain(c, labs, planes, theta, p)
+        s = _dp(c, p.chain_closed_tol_m) if np.allclose(c[0], c[-1]) else _simplify_chain(c, labs, planes, theta, h, p)
         if len(s) >= 2 and labs[0] is not None and labs[1] is not None:
             s = _extend_to_outline(s, labs, planes, outline, p)
         if len(s) >= 2:
             new_lines.append(LineString(s))
-    net = shapely.union_all(new_lines + [outline.exterior], grid_size=1e-3) if new_lines else outline.exterior
+    net = shapely.union_all(new_lines + [outline.exterior], grid_size=p.node_grid_m) if new_lines else outline.exterior
     return _cells_to_facets(list(polygonize(net)), outline, items, polys, tree, planes, q, p)

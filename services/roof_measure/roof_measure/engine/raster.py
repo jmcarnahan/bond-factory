@@ -9,7 +9,6 @@ import shapely
 from scipy.spatial import cKDTree
 from shapely.geometry import Point, Polygon
 
-from .anchor import anchor_of
 from .errors import Ctx
 from .graphcut import graphcut_swap
 from .params import EngineParams
@@ -87,14 +86,14 @@ def trace_polys(mask: np.ndarray, x0: float, y0: float, h: float) -> list[Polygo
     return [Polygon(s[1], hole_of[i]) for i, s in enumerate(shells)]
 
 
-def grid_domain(outline: Polygon, q: np.ndarray, h: float, p: EngineParams
+def grid_domain(outline: Polygon, q: np.ndarray, h: float, anchor: tuple[float, float], p: EngineParams
                 ) -> tuple[float, float, np.ndarray, np.ndarray, np.ndarray]:
     """Lattice and cells of the labelling: ``(minx, miny, X, Y, domain)`` with the cell centres and a mask of the cells to label.
 
-    The lattice is anchored on the median of the inlier points, so it sits on the same points whatever the outline (or the
-    frame's origin) is. The cells are those within ``cost_radius_m`` of an inlier point (the reach of the data cost) and
+    The lattice hangs on the roof's ``anchor`` (``Ctx.anchor``: the median of the roof points), so it sits on the same points
+    whatever the outline (or the frame's origin) is. The cells are those within ``cost_radius_m`` of an inlier point (the reach of the data cost) and
     those inside the outline: the outline only decides which cells are kept afterwards, not what is labelled."""
-    ax, ay = anchor_of(q)
+    ax, ay = anchor
     reach = p.cost_radius_m
     ob = outline.bounds
     lo = np.minimum(q[:, :2].min(0) - reach, [ob[0] - 3 * h, ob[1] - 3 * h])
@@ -158,7 +157,7 @@ def label_raster(outline: Polygon, q: np.ndarray, qlab: np.ndarray, planes: list
     the outline (plus ``label_clip_m``) are cleared. Returns (label raster, -1 outside the outline, and the grid origin
     ``(minx, miny, h)``)."""
     p = ctx.p
-    minx, miny, gx, gy, dom = grid_domain(outline, q, h, p)
+    minx, miny, gx, gy, dom = grid_domain(outline, q, h, ctx.anchor, p)
     idx = -np.ones(dom.shape, int)
     idx[dom] = np.arange(dom.sum())
     cells = np.c_[gx[dom], gy[dom]]

@@ -25,11 +25,11 @@ from roof_measure.engine.edge_finder import (
     _step_split,
     clamp_offsets,
     offset_polygon,
-    support_area,
 )
 from roof_measure.engine.load import roof_points_from_arrays
 from roof_measure.engine.measure import measure_stages
 from roof_measure.engine.params import DEFAULT
+from roof_measure.engine.support import roof_support_area
 from roof_measure.engine.synth_points import cases, gable, hip, simulate
 
 M2 = 10.763910416709722
@@ -293,9 +293,9 @@ def test_support_area_does_not_depend_on_the_frame_origin_and_follows_the_roof()
     pts = simulate(roof, density=8, seed=1)
     q = pts[pts[:, 3] == 1][:, :3]
     wall = roof.wall_polygon()
-    a = support_area(q, wall, DEFAULT)
+    a = roof_support_area(q, wall, DEFAULT)
     q2 = q + np.array([5000.0, -700.0, 0.0])
-    assert abs(support_area(q2, affinity.translate(wall, 5000.0, -700.0), DEFAULT) - a) <= 1e-9
+    assert abs(roof_support_area(q2, affinity.translate(wall, 5000.0, -700.0), DEFAULT) - a) <= 1e-9
     assert 0.95 * Polygon(roof.roof_outline).area <= a <= 1.15 * Polygon(roof.roof_outline).area
 
 
