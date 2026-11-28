@@ -225,17 +225,25 @@ def _flat_fit_share(plane, pts: np.ndarray, tol: float) -> float:
     return float((np.abs(pts[:, 2] - (plane[0] * pts[:, 0] + plane[1] * pts[:, 1] + plane[2])) <= tol).mean()) if len(pts) else 1.0
 
 
-def merge_flat_fitting(items: list, planes: list, q: np.ndarray, ctx: Ctx) -> tuple[list, int]:
+def merge_flat_fitting(items: list, planes: list, q: np.ndarray, qlab: np.ndarray, ctx: Ctx) -> tuple[list, int]:
     """One flat region is one facet, but only when one plane really fits it: adjacent flat facets (both under the flat cut,
     sharing at least ``flat_merge_min_edge_m`` of boundary, planes within ``level_change_m`` at the boundary) merge when a
     plane fitted to their union points keeps at least the share of points within ``fit_tol_m`` that the two facets had
-    (less ``flat_merge_fit_drop``). A tilted drainage membrane (0.9/12 beside 0.0/12) is NOT merged: one plane would drop
+    (less ``flat_merge_fit_drop``). A facet's points are its OWN plane's inliers inside it (``qlab``; a merged facet owns
+    the inliers of the planes it was made of): another plane's returns in the polygon (a crown, a wall) say nothing about
+    how well this plane fits. A tilted drainage membrane (0.9/12 beside 0.0/12) is NOT merged: one plane would drop
     fit_all by 0.1-0.3 and push houses into poor_fit (tried and reverted without this test)."""
     from .plane_math import fit_plane
 
     p = ctx.p
     items = [list(x) for x in items]
     n = 0
+    owners: dict[int, set[int]] = {}  # label of a merged facet -> the plane labels whose inliers it owns
+
+    def own_points(item) -> np.ndarray:
+        m = shapely.contains_xy(item[1], q[:, 0], q[:, 1]) & np.isin(qlab, list(owners.get(item[0], {item[0]})))
+        return q[m]
+
     changed = True
     while changed:
         ctx.check()
@@ -247,8 +255,7 @@ def merge_flat_fitting(items: list, planes: list, q: np.ndarray, ctx: Ctx) -> tu
                     continue
                 if _shared(a[1], b[1]) < p.flat_merge_min_edge_m or _boundary_gap(a[1], b[1], planes[a[0]], planes[b[0]]) >= p.level_change_m:
                     continue
-                pa = q[shapely.contains_xy(a[1], q[:, 0], q[:, 1])]
-                pb = q[shapely.contains_xy(b[1], q[:, 0], q[:, 1])]
+                pa, pb = own_points(a), own_points(b)
                 if len(pa) + len(pb) < p.flat_merge_min_pts:
                     continue
                 pu = np.vstack([pa, pb])
@@ -260,6 +267,7 @@ def merge_flat_fitting(items: list, planes: list, q: np.ndarray, ctx: Ctx) -> tu
                 if u is None:
                     continue
                 planes.append(np.array(plane, float))
+                owners[len(planes) - 1] = owners.get(a[0], {a[0]}) | owners.get(b[0], {b[0]})
                 items[i] = [len(planes) - 1, u]
                 del items[j]
                 n += 1

@@ -1,0 +1,8 @@
+# Synthetic cases (gate 9) that fail at the frozen baseline. One `case  # reason` per line. All six also failed at 0.6.0
+# (61 of 67 cases pass at both 0.6.0 and 0.7.0); a case that starts passing is reported so that its line can be removed.
+complex_hip_d16  # worst length error 12.3% (valley; hip -11.4%) against 5%; failed at 0.6.0
+complex_hip_d8  # worst length error 27.6% (hip, valley), IoU 0.78, 3 facets off against 2; failed at 0.6.0
+dutch_gable_d8_rot17  # hip length -5.2% against 5%; failed at 0.6.0
+dutch_gable_d8_rot45  # hip length +6.4% against 5%; failed at 0.6.0
+gable_d8_banded  # area -4.3% against 2% and ridge -4.2% (the banded survey leaves gaps in the returns); failed at 0.6.0
+l_shape_d8_trees  # ridge length -5.4% against 5% (hip -0.8%); its false headwall of 0.6.0 is gone at 0.7.0; failed at 0.6.0

@@ -63,8 +63,8 @@ class EngineParams:
     ring_guard_m: float = 0.7  # m: only returns further than this from the footprint are tested (the overhang and the footprint's own error stay)
     ring_k: int = 12  # pts: nearest inside-the-footprint returns whose highest z is the roof height beside a ring point
     ring_above_m: float = 0.5  # m: a ring return this far above that is a crown or a neighbour's wall
-    ring_cell_m: float = 0.3  # m: cell for the span test
-    ring_span_m: float = 0.8  # m: a ring cell whose returns span more than this in height is a wall or a crown (12/12 over 0.3 m is 0.3 m)
+    ring_span_r_m: float = 0.2  # m: plan radius of each ring return's neighbourhood for the span test (the reach of the old 0.3 m cell: half its diagonal)
+    ring_span_m: float = 0.8  # m: a ring return whose neighbourhood spans more than this in height is a wall or a crown (12/12 over 0.3 m is 0.3 m)
     # ---- normals and region growing
     knn_k: int = 12  # pts: neighbours for the local normal
     knn_radius_m: float = 1.0  # m
@@ -91,21 +91,21 @@ class EngineParams:
     coplanar_rms_m: float = 0.06  # m: rms of the merged fit
     coplanar_near_m: float = 0.8  # m: the two point sets must come this close
     plane_min_pts: int = 12  # pts: smallest plane kept
-    plane_min_area_m2: float = 4.0  # m2: smallest plane kept (unless "good small")
-    support_cell_m: float = 0.35  # m: cell edge of the support-area estimate
-    support_grid_m: float = 0.30  # m: raster step of the support-radius estimate
-    good_small_area_m2: float = 1.5  # m2: a clean small plane (dormer, hip end) is kept above this
+    plane_min_area_m2: float = 4.0  # m2: smallest plane kept (unless "good small"): it covers at least 4 m2 of real roof (support.py area, phase-free)
+    support_edge_spacings: float = 0.5  # spacings: a return stands for half a spacing beyond itself, so the support reaches this far past its triangles' boundary (engine/support.py)
+    support_tri_k: float = 2.5  # spacings: a triangle of a plane's returns covers roof when its longest side is at most this (engine/support.py; synthetic: within 2 % of the true area at 4-16 pts/m2)
+    good_small_area_m2: float = 1.5  # m2: a clean small plane (dormer, hip end) is kept when it covers at least this much real roof
     good_small_rms_m: float = 0.05  # m
     good_small_pitch: float = 2.0  # rise
     plane_rms_max_m: float = 0.08  # m: noisier planes are dropped
     plane_pitch_max: float = 14.0  # rise: steeper planes are dropped unless big (below)
     plane_pitch_hard: float = 20.0  # rise: no plane steeper than this is ever a roof facet
-    plane_steep_area_m2: float = 15.0  # m2: a plane between plane_pitch_max and plane_pitch_hard is kept when its support is at least this (synthetic 14-16/12 gable, hip, cross gable at 8 and 16 pts/m2; tuning: small steep patches are walls and trees)
-    thin_radius_m: float = 0.55  # m: inscribed radius below which a plane is a strip (first pass)
-    thin_area_m2: float = 12.0  # m2: ... when smaller than this
+    plane_steep_area_m2: float = 15.0  # m2: a plane between plane_pitch_max and plane_pitch_hard is kept when it covers at least this much real roof (synthetic 14-16/12 gable, hip, cross gable at 8 and 16 pts/m2; tuning: small steep patches are walls and trees)
+    thin_radius_m: float = 0.45  # m: a plane whose widest inscribed disc is under 0.9 m across is a strip (first pass; support.py radius) ...
+    thin_area_m2: float = 12.0  # m2: ... when it covers less than this
     thin2_radius_m: float = 0.75  # m: second-pass strip radius
     thin2_area_m2: float = 14.0  # m2
-    thin2_keep_radius_m: float = 0.35  # m: a good small plane at least this wide is kept in the second pass
+    thin2_keep_radius_m: float = 0.2  # m: a good small plane whose inscribed disc is at least 0.4 m across is kept in the second pass
     outside_buffer_m: float = 0.6  # m: footprint buffer for the "mostly outside" test
     outside_min_share: float = 0.5  # ratio: a plane with less than this inside is dropped
     identical_gdiff: float = 0.03  # gradient difference below which planes became identical after regularisation
@@ -177,10 +177,11 @@ class EngineParams:
     edge_clamp_lo_m: float = 0.6  # m: a filled or tree-only side moves inward at most this far (a measured side keeps its measurement)
     edge_clamp_hi_m: float = 1.5  # m: a filled or tree-only side of a county (wall-line) outline moves outward at most this far
     edge_clamp_hi_roofedge_m: float = 0.5  # m: the same for an outline that already traces the roof edge (OpenStreetMap, LiDAR hull)
+    extra_cell_m: float = 0.5  # m: cell of the grid that measures planar roof outside the wall line (quality: extra_roof_ring_ratio)
     support_buffer_m: float = 1.0  # m: the roof-point support (quality: roof_cover_of_outline) counts within the wall line grown by this
-    support_cell_k: float = 1.0  # spacings: its cell edge is this many point spacings (1.0 in the registered frame matches the old support-polygon ratio: 160-house median 1.071 against 1.070) ...
-    support_cell_max_m: float = 1.0  # m: ... at most this (and at least support_cell_m)
     # ---- labelling raster and graph cut
+    local_grid_m: float = 1e-6  # m: the partition's inputs are rounded to this in the roof's own frame (localframe.py: exactness under translation, not a tunable)
+    local_slope: float = 1e-9  # m/m: ... and plane gradients to this
     grid_min_m: float = 0.12  # m: label raster step (never finer)
     grid_cells_target: float = 22000.0  # cells: step = sqrt(outline area / this)
     grid_quantum_m: float = 0.01  # m: the step is rounded up to a multiple of this, so a centimetre of outline does not change it
@@ -234,6 +235,7 @@ class EngineParams:
     sliver_area_m2: float = 1.5  # m2: facets smaller than this are slivers
     sliver_thin_area_m2: float = 4.0  # m2: ... or smaller than this and thinner than ...
     sliver_width_m: float = 0.45  # m
+    same_plane_join_m: float = 0.5  # m: two pieces of one plane are one facet only when they share this much edge (a touch at a point is two faces)
     small_facet_m2: float = 12.0  # m2: facets below this may merge into a neighbour
     off_plane_facet_mad_m: float = 0.35  # m: a small facet whose returns (all of them, assigned or not) have a median residual over its plane above this is not a roof plane: the neighbour with the longest shared boundary takes it (tree crown, clutter). EVIDENCE: 3 of 237 small facets of the tuning houses lie between 0.25 and 0.5; a real small hip end 0.16, a tree facet 0.75
     small_merge_rms_m: float = 0.045  # m: ... when the neighbour's rms rises by less than this
@@ -264,8 +266,9 @@ class EngineParams:
     strip_outline_share: float = 0.4  # ratio: ... with at least this share of its boundary on the roof outline
     # ---- straightening
     node_tol_m: float = 0.3  # m: junctions closer than this are one node
+    node_grid_m: float = 1e-3  # m: the straightened linework is noded on this lattice of the roof's frame (chain ends within a millimetre are one point; without it a synthetic 16 pts/m2 hip loses a hip end and 89 of 227 roofs move)
     chain_min_seg_m: float = 0.9  # m: shortest segment of a free chain
-    chain_crease_tol_m: float = 0.1  # m: simplify tolerance along a plane-intersection chain
+    chain_crease_tol_cells: float = 0.8  # cells: simplify tolerance along a plane-intersection chain, a share of the label cell (0.096 m at the 0.12 m floor; 0.1 m was the old constant; 0.13 m drops a 2.4 ft hip on two_level_d8)
     chain_crease_gap_m: float = 0.12  # m: chain vertices within this of the crease line
     chain_straight_m: float = 0.45  # m: a chain straightens end to end when it deviates less than this ...
     chain_straight_share: float = 0.08  # ... or this share of its length
@@ -302,6 +305,7 @@ class EngineParams:
     end_touch_m: float = 0.15  # m: a boundary piece with no line of its own that touches a line of the same two facets this closely takes its type
     step_along_deg: float = 30.0  # deg: a step line within this of the lower facet's fall line is sidewall (step) flashing
     step_up_cos: float = 0.3  # a step line across the lower slope with the upper roof up-slope of it (cos over this) is headwall flashing
+    step_gap_zero_m: float = 1.0  # m: a step between two planes that crease across it and meet within this of it is a misplaced crease (edges._displaced_crease)
     # ---- outputs
     fit_tol_m: float = 0.15  # m: a point fits its facet's plane within this (fit_all / fit_covered)
     # ---- objects standing on the roof (engine.objects.find_objects): chimneys, flues, lanterns; never trees

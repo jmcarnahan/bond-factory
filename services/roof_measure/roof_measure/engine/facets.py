@@ -80,6 +80,8 @@ def facet_stats(items: list, planes: list, q: np.ndarray, p: EngineParams) -> li
     facets = []
     order = sorted(items, key=lambda t: (-t[1].centroid.y, t[1].centroid.x))
     for k, (label, poly) in enumerate(order):
+        clean = shapely.remove_repeated_points(poly, p.node_grid_m)  # vertices within the node lattice are one point (straighten's nodes)
+        poly = clean if clean.geom_type == "Polygon" and clean.is_valid and clean.area > 0.0 else poly
         pl = _trust_own_points(np.array(planes[label], float), poly, q, p)
         g = math.hypot(pl[0], pl[1])
         rise = 12.0 * g

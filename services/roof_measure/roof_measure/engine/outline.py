@@ -9,9 +9,10 @@ import numpy as np
 from shapely import affinity
 from shapely.geometry import Polygon
 
-from .edge_finder import clamp_offsets, find_roof_edge, support_area
+from .edge_finder import clamp_offsets, find_roof_edge
 from .params import EngineParams
 from .ringfit import regularise_ring
+from .support import roof_support_area
 
 
 def _ccw(poly: Polygon) -> Polygon:
@@ -61,5 +62,5 @@ def build_outline(q: np.ndarray, qlab: np.ndarray, planes: list, footprint: Poly
     diag.update({"edge_offset_measured_m": [None if v is None else round(v, 2) for v in res.measured],
                  "edge_offset_applied_m": [round(v, 2) for v in clamp_offsets(res.offsets, county, res.sources, p)],
                  "edge_strips": dict(sorted(res.rejected.items())),
-                 "support_area_m2": round(support_area(q, affinity.translate(footprint, *res.shift), p), 1)})  # registered
+                 "support_area_m2": round(roof_support_area(q, affinity.translate(footprint, *res.shift), p), 1)})  # registered
     return outline, diag

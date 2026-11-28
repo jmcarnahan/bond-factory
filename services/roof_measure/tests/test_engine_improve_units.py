@@ -99,15 +99,18 @@ def _flat_pair_points(tilt_b: float):
     return np.r_[np.c_[xa, ya, za], np.c_[xb, yb, zb]]
 
 
+_FLAT_LAB = np.r_[np.zeros(400, int), np.ones(400, int)]  # each half's returns are its own plane's inliers
+
+
 def test_flat_facets_merge_only_when_one_plane_keeps_the_fit():
     from roof_measure.engine.junk import merge_flat_fitting
 
     items = [[0, box(0, 0, 5, 8)], [1, box(5, 0, 10, 8)]]
-    same = merge_flat_fitting(items, [np.array([0.0, 0.0, 3.0]), np.array([0.0, 0.0, 3.0])], _flat_pair_points(0.0), Ctx(DEFAULT, None))
+    same = merge_flat_fitting(items, [np.array([0.0, 0.0, 3.0]), np.array([0.0, 0.0, 3.0])], _flat_pair_points(0.0), _FLAT_LAB, Ctx(DEFAULT, None))
     assert same[1] == 1 and len(same[0]) == 1
     # a drainage tilt of 1.8/12 beside a level membrane: one plane would lose the fit, so both stay
     planes = [np.array([0.0, 0.0, 3.0]), np.array([0.15, 0.0, 3.0 - 0.75])]
-    tilted = merge_flat_fitting(items, planes, _flat_pair_points(0.15), Ctx(DEFAULT, None))
+    tilted = merge_flat_fitting(items, planes, _flat_pair_points(0.15), _FLAT_LAB, Ctx(DEFAULT, None))
     assert tilted[1] == 0 and len(tilted[0]) == 2
 
 

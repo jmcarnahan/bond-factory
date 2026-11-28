@@ -2138,7 +2138,7 @@ wheels = [
 
 [[package]]
 name = "roof-measure"
-version = "0.6.0"
+version = "0.7.0"
 source = { editable = "services/roof_measure" }
 dependencies = [
     { name = "laspy", extra = ["lazrs"] },

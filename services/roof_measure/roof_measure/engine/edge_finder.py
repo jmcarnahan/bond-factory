@@ -19,7 +19,6 @@ from typing import Any
 
 import numpy as np
 import shapely
-from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from shapely import affinity
 from shapely.geometry import Polygon
@@ -343,23 +342,6 @@ def edge_polygon(ring: Polygon, offsets: list[float], county: bool, sources: lis
     if out.is_empty or out.geom_type != "Polygon" or out.area < p.offset_area_lo * ring.area:  # collapsed
         out = ring.buffer(float(np.median(dist)) if dist else 0.0, join_style=2)
     return out
-
-
-def support_area(q: np.ndarray, wall: Polygon, p: EngineParams) -> float:
-    """Area (m2) the roof points cover within the wall line grown by ``support_buffer_m``: cells sized to the point
-    spacing (so a sparse roof is not under-counted), anchored to the median roof point, closed once."""
-    if len(q) < 3:
-        return 0.0
-    q = q[shapely.contains_xy(wall.buffer(p.support_buffer_m), q[:, 0], q[:, 1])]
-    if len(q) < 3:
-        return 0.0
-    dens = int(shapely.contains_xy(wall, q[:, 0], q[:, 1]).sum()) / max(wall.area, 1.0)
-    h = min(p.support_cell_max_m, max(p.support_cell_m, p.support_cell_k / math.sqrt(max(dens, 1e-6))))
-    ij = np.floor((q[:, :2] - np.median(q[:, :2], axis=0)) / h).astype(np.int64)
-    ij -= ij.min(0) - 2
-    grid = np.zeros(tuple(ij.max(0) + 3), bool)
-    grid[ij[:, 0], ij[:, 1]] = True
-    return float(ndi.binary_closing(grid).sum() + 0.0) * h * h
 
 
 def _residual(sides: list[dict]) -> float:

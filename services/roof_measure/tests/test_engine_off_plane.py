@@ -82,11 +82,14 @@ def test_the_last_facet_is_never_merged():
 
 
 # Two synthetic roofs where the engine without the rule keeps a tree-crown facet (one facet too many) and with it does not.
-CANOPY = [("t_shape", 2, 8), ("cross_gable", 3, 4)]
+# (shape, trees, seed, extra facets without the rule, facets the rule merges). The t_shape that held a single crown facet at 0.6.0
+# (2 trees, seed 8) no longer makes a crown plane since the ring filter and the plane support changed (0.7.0): there the rule
+# has nothing to merge, so the t_shape case is the denser canopy (3 trees, seed 8) whose crowns become two facets.
+CANOPY = [("t_shape", 3, 8, 2, 2), ("cross_gable", 3, 4, 1, 1)]
 
 
-@pytest.mark.parametrize(("shape", "trees", "seed"), CANOPY)
-def test_a_canopy_over_an_eave_does_not_leave_a_facet_of_its_own(shape, trees, seed):
+@pytest.mark.parametrize(("shape", "trees", "seed", "extra", "merged"), CANOPY)
+def test_a_canopy_over_an_eave_does_not_leave_a_facet_of_its_own(shape, trees, seed, extra, merged):
     c = SynthCase(f"{shape}_canopy", SHAPES[shape](), {"density": 8, "seed": seed, "trees": trees})
     pts = c.points()
     wall = c.roof.wall_polygon()
@@ -98,7 +101,7 @@ def test_a_canopy_over_an_eave_does_not_leave_a_facet_of_its_own(shape, trees, s
 
     off = run(DEFAULT.replace(off_plane_facet_mad_m=99.0))
     on = run(DEFAULT)
-    assert len(off.facets) == len(c.roof.facets) + 1  # today's engine without the rule: the crown is a facet
+    assert len(off.facets) == len(c.roof.facets) + extra
     assert len(on.facets) == len(c.roof.facets)
-    assert on.diagnostics["off_plane_facets_merged"] == 1
+    assert on.diagnostics["off_plane_facets_merged"] == merged
     assert abs(sum(f.plan_area_sqft for f in on.facets) - sum(f.plan_area_sqft for f in off.facets)) < 1.0  # merged, not dropped

@@ -57,7 +57,21 @@ roof-eval-test:
 
 # roof-synth ENGINE=... [ONLY=gable] [JOBS=n] [GATES=g.json]: gate 9 over the synthetic roofs. ENGINE=oracle exits 1 by design
 # (the oracle answers below 4 pts/m2); `make roof-synth ENGINE=oracle ARGS=--selftest` is the scorer self-test (exit 0 iff only those fail)
-.PHONY: roof-synth
+.PHONY: roof-synth roof-stability roof-check
 roof-synth:
 	$(PY) -m tools.roof_eval synth $(if $(ENGINE),--engine "$(ENGINE)") $(if $(JOBS),--jobs $(JOBS)) $(if $(OUT),--out $(OUT)) \
 	  $(foreach o,$(ONLY),--only $(o)) $(if $(GATES),--gates $(GATES)) $(ARGS)
+
+# roof-stability ENGINE="<cmd> {house_dir} {out_json}" [SPLIT=tuning] [OUT=dir] [JOBS=n] [HOUSES=a,b] [GATES=g.json]: 7 runs per house
+# (outline +-0.1 m and shifted 0.2 m, two pure translations); exit 1 when a numbered gate in gates/stability.json fails
+roof-stability:
+	@test -n "$(ENGINE)" -a -n "$(OUT)" || { echo "usage: make roof-stability ENGINE=\"<cmd> {house_dir} {out_json}\" OUT=dir [SPLIT=tuning] [HOUSES=a,b]"; exit 2; }
+	$(PY) -m tools.roof_eval stability --split $(if $(SPLIT),$(SPLIT),tuning) --engine "$(ENGINE)" --out $(OUT) $(if $(JOBS),--jobs $(JOBS)) \
+	  $(if $(HOUSES),--houses $(HOUSES)) $(if $(GATES),--gates $(GATES)) $(ARGS)
+
+# roof-check [ENGINE="<cmd> {house_dir} {out_json}"] [BASELINE=name] [OUT=dir] [JOBS=n]: "did my engine change break anything", about 11 minutes with data (4 jobs).
+# Stops at the first failure: the library tests, synthetic gate, tuning split twice vs the current baseline
+# (tools/roof_eval/gates/current_baseline.txt), stability. Stages 3-4 are skipped without $ROOF_EVAL_DATA. See tools/roof_eval/README.md.
+roof-check:
+	$(PY) -m tools.roof_eval check $(if $(ENGINE),--engine "$(ENGINE)") $(if $(BASELINE),--baseline $(BASELINE)) \
+	  $(if $(OUT),--out $(OUT)) $(if $(JOBS),--jobs $(JOBS)) $(ARGS)

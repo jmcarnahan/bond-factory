@@ -109,7 +109,7 @@ def test_gate_files_carry_the_gate_with_the_right_insufficient_rule():
     assert "on_insufficient" not in t and h["on_insufficient"] == "fail"  # absent = fail
     for split in ("tuning", "heldout"):
         names = [g["name"] for g in json.loads((GATES_DIR / f"{split}.json").read_text())["gates"]]
-        assert sum(n.startswith("6 ") for n in names) == 1 and len(names) == 23
+        assert sum(n.startswith("6 ") for n in names) == 1 and len(names) == 21
 
 
 def _scored(res, conf, i):

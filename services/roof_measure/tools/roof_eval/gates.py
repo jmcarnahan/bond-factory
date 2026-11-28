@@ -1,4 +1,4 @@
-"""Gates as data. A gates.json holds thresholds the director supplies; this module only evaluates them.
+"""Gates as data. A gates.json holds thresholds the maintainer supplies; this module only evaluates them.
 
     {"compare": {"area_pct": 3, "facets": 2, "fit_all_drop": 0.05, "flag_share": 0.05, "median_area_pct": 1},
      "gates": [{"name": "fit_covered share", "metric": "fit_covered", "agg": "share", "pred": {"op": ">=", "value": 0.8},
@@ -13,7 +13,7 @@ unless ``valued_only``), median, mean, p90, min, max, sum, count, ratio (pooled 
 ``t2_shape``: ``metric`` (default truth.T2.facet_iou.mean_iou) is averaged over the population and reported three ways: on houses
 whose T2 label has confidence ``high``, on ``medium``, and on ``all`` (labels without a confidence count in ``all`` only). The gate
 value and pass/fail are the ``all`` mean; it ALSO fails, loudly, when the high and medium means differ by more than
-``max_conf_gap`` (default 0.15, only when both groups have a house): the numbers are reported and the director decides.
+``max_conf_gap`` (default 0.15, only when both groups have a house): the numbers are reported and the maintainer decides.
 ``where``: manifest filters (``key=a,b`` / ``key!=a``); ``require``: flags that must be true for a house to count.
 ``min_n`` counts the houses of the population that have a numeric value for the metric (``n_value``; ``n`` is the whole
 population). Fewer than ``min_n`` fails the gate unless ``"on_insufficient": "skip"``. ``"report_only": true`` evaluates the gate and
@@ -114,7 +114,7 @@ def _shape_note(s: dict[str, Any]) -> str:
         note += f"; confidence gap not evaluated (n_high={s['n_high']}, n_medium={s['n_medium']}; needs {s['min_group_n']} each)"
     if s["loud"]:
         note += (f"; LOUD FAILURE: high and medium differ by {s['gap']:.3f} (> {s['max_conf_gap']:g}): "
-                 "the label confidence tag predicts engine agreement, report to the director")
+                 "the label confidence tag predicts engine agreement, report to the maintainer")
     return note
 
 

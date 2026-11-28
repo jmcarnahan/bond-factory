@@ -86,7 +86,7 @@ def quality_stage(run: Run, facets: list[Facet], o: Polygon, crop: np.ndarray, p
 
 def _quality(run: Run, facets: list[Facet], o: Polygon, crop: np.ndarray, plab: np.ndarray, p: EngineParams) -> Quality:
     tree_pct = tree_contact_pct(o, crop[plab < 0])
-    extra = ring_roof_extra_ratio(run.context, run.wall_world, p)
+    extra = ring_roof_extra_ratio(run.context, run.wall_world, tuple(axes.point_to_world([*run.ctx.anchor, 0.0], run.ang)[:2]), p)
     pall = run.pts_all[shapely.contains_xy(run.wall.buffer(p.crop_buffer_m), run.pts_all[:, 0], run.pts_all[:, 1])]
     pall = ring_filter(pall, run.wall, p, {})  # the same points the planes were fitted on
     return quality(facets, pall, o, run.wall, run.parcel_match, run.source, run.diag.get("supported_pct"),
