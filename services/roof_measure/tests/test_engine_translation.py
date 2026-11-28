@@ -1,17 +1,22 @@
-"""Points and wall moved together change nothing (slice c).
+"""Points and wall moved together change nothing: every stage's output moves with the input, exactly.
 
-Written before the first run: a synthetic roof and its wall polygon translated by sub-cell offsets (0.03/0.07, 0.11/0.19 and
-0.19/0.03 m in x/y) give the same number of planes, the same number of facets and every typed edge length within 0.5 ft.
-The label raster hangs on ``anchor.anchor_of`` (the median of the inlier points), so it cannot see the offset. PARKED: ring.py's
-cell lattice, measure._crop's voxel key and detect.support_area still bin on an absolute lattice; on the synthetic roofs below that
-changes nothing, but on real houses it does (one house 8 or 9 planes, another 6-8 facets under a pure translation). Anchoring them
-changed 23 of 151 houses of the tuning set against lib-0.5.1 (thresholds were tuned on the old phase), so it is parked until a
-threshold re-tune; add a real-house case here when that lands."""
+Written before the first run. Every grid, voxel and bin of the engine hangs on the roof's anchor (``Ctx.anchor``, the
+median of the roof returns), plane detection, the partition and the facets and edges run in the roof's own frame
+(``localframe.py``: coordinates relative to the anchor, rounded to a micrometre), and the plane support is a
+triangulation (``support.py``), so a translation of the input reaches no decision. Moving a synthetic roof, its wall
+and its wide cloud by a sub-cell offset and by a few metres must therefore give, per stage: the same crop (ring filter
+and voxel thinning), the same planes, the same outline, the same facet polygons and edges to 1e-6 m, and identical
+totals. One roof has trees (the ring filter drops their returns), one is thinned (the voxel lattice), one is rotated
+(the building frame).
+"""
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
+import shapely
 from shapely import affinity
 
 from roof_measure.engine.load import roof_points_from_arrays
@@ -19,33 +24,62 @@ from roof_measure.engine.measure import measure_stages
 from roof_measure.engine.params import DEFAULT
 from roof_measure.engine.synth_points import cases
 
-OFFSETS = [(0.03, 0.07), (0.11, 0.19), (0.19, 0.03)]
-TOL_FT = 0.5
-KNOWN = {}
-ROOFS = [pytest.param(n, marks=pytest.mark.xfail(strict=True, reason=KNOWN[n])) if n in KNOWN else n
-         for n in ["gable_d8", "hip_d8", "l_shape_d8", "t_shape_d8", "complex_hip_d8", "hip_d8_trees", "hip_d8_rot17"]]
+OFFSETS = [(0.07, 0.13), (12.3, -7.7)]
+TOL_M = 1e-6
+ROOFS = ["gable_d8", "hip_d8_trees", "l_shape_d8_trees", "complex_hip_d8", "t_shape_d8_rot17", "cross_gable_d16"]
+THINNED = DEFAULT.replace(thin_above_pts=500, thin_voxel_m=0.5)  # forces the voxel thinning on a house-sized synthetic roof
 
 
-def _run(name: str, dx: float, dy: float):
+def _run(name: str, dx: float, dy: float, params=DEFAULT):
     c = {c.name: c for c in cases()}[name]
     pts = c.points().copy()
-    wall = c.roof.wall_polygon()
+    wall = affinity.translate(c.roof.wall_polygon(), dx, dy)
     pts[:, 0] += dx
     pts[:, 1] += dy
-    wall = affinity.translate(wall, dx, dy)
     rp = roof_points_from_arrays(pts[pts[:, 3] == 1][:, :3], wall, pts)
-    res, st = measure_stages(rp, wall, params=DEFAULT, deadline=None, outline_source="county", parcel_match="given", context=pts)
-    lengths = {}
-    for e in res.edges:
-        lengths[e.type] = lengths.get(e.type, 0.0) + e.length_ft
-    return len(st.planes), len(res.facets), lengths
+    return measure_stages(rp, wall, params=params, deadline=None, outline_source="county", parcel_match="given", context=pts)
+
+
+def _frame_shift(st, dx: float, dy: float) -> np.ndarray:
+    """The world offset (dx, dy) in the building frame."""
+    a = math.radians(-st.frame_deg)
+    return np.array([dx * math.cos(a) - dy * math.sin(a), dx * math.sin(a) + dy * math.cos(a)])
+
+
+def _same_polygon(a, b, d) -> bool:
+    return shapely.equals_exact(shapely.normalize(a), shapely.normalize(affinity.translate(b, -d[0], -d[1])), TOL_M)
+
+
+def _assert_stages_move_with_the_input(name: str, params) -> None:
+    res0, st0 = _run(name, 0.0, 0.0, params)
+    for dx, dy in OFFSETS:
+        res, st = _run(name, dx, dy, params)
+        d = _frame_shift(st0, dx, dy)
+        assert st.frame_deg == pytest.approx(st0.frame_deg, abs=1e-9)
+        crop = st.crop.copy()
+        crop[:, :2] -= d
+        assert len(crop) == len(st0.crop), (dx, dy, "crop")
+        assert np.abs(np.sort(crop, axis=0) - np.sort(st0.crop, axis=0)).max() <= TOL_M, (dx, dy, "crop")
+        assert len(st.planes) == len(st0.planes), (dx, dy, "planes")
+        for p0, p1 in zip(st0.planes, st.planes, strict=True):
+            assert np.abs(np.asarray(p0[:2]) - np.asarray(p1[:2])).max() <= 1e-9
+            assert abs(p0[2] - (p1[2] + p1[0] * d[0] + p1[1] * d[1])) <= TOL_M
+        assert np.array_equal(st.plab, st0.plab), (dx, dy, "plane labels")
+        assert _same_polygon(st0.outline, st.outline, d), (dx, dy, "outline")
+        assert len(res.facets) == len(res0.facets), (dx, dy, "facets")
+        for f0, f1 in zip(res0.facets, res.facets, strict=True):  # the result is in the world frame
+            assert _same_polygon(f0.polygon, f1.polygon, (dx, dy)), (dx, dy, f0.id)
+        assert [(e.type, round(e.length_ft, 6)) for e in res.edges] == [(e.type, round(e.length_ft, 6)) for e in res0.edges]
+        assert res.totals == res0.totals, (dx, dy)
 
 
 @pytest.mark.parametrize("name", ROOFS)
-def test_moving_points_and_wall_together_changes_nothing(name):
-    planes0, facets0, len0 = _run(name, 0.0, 0.0)
-    for dx, dy in OFFSETS:
-        planes, facets, lens = _run(name, dx, dy)
-        assert (planes, facets) == (planes0, facets0), (dx, dy)
-        for t in set(len0) | set(lens):
-            assert np.isclose(lens.get(t, 0.0), len0.get(t, 0.0), atol=TOL_FT), (dx, dy, t, lens.get(t), len0.get(t))
+def test_every_stage_moves_with_the_input(name):
+    _assert_stages_move_with_the_input(name, DEFAULT)
+
+
+def test_the_voxel_thinning_moves_with_the_input():
+    _res, full = _run("hip_d8_trees", 0.0, 0.0)
+    _res, thin = _run("hip_d8_trees", 0.0, 0.0, THINNED)
+    assert len(thin.crop) < 0.9 * len(full.crop)  # the voxel lattice is really in play
+    _assert_stages_move_with_the_input("hip_d8_trees", THINNED)

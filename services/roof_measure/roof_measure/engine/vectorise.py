@@ -14,7 +14,9 @@ from .raster import trace_polys
 
 
 def _key(c) -> tuple[float, float]:
-    return (round(float(c[0]), 6), round(float(c[1]), 6))
+    """A vertex's identity: its exact coordinates (the coverage shares vertices exactly; a rounded key would move every
+    vertex onto an absolute micrometre lattice before it is projected)."""
+    return (float(c[0]), float(c[1]))
 
 
 def plane_cross_point(pa: PlaneLike, pb: PlaneLike, pc: PlaneLike) -> np.ndarray | None:
@@ -36,7 +38,11 @@ def project_to_crease(pt: Sequence[float], pa: PlaneLike, pb: PlaneLike) -> np.n
 
 
 def vectorise(lab: np.ndarray, origin: tuple[float, float, float], planes: list, ctx: Ctx) -> list:
-    """Label raster to ``[(label, Polygon)]`` with coverage-simplified shared linework, creases snapped."""
+    """Label raster to ``[(label, Polygon)]`` with coverage-simplified shared linework, creases snapped.
+
+    Tracing and simplification run in lattice units (cell corners are small whole numbers, exact in floating point), so
+    the same labels give the same polygons wherever the lattice lies: a staircase is full of equal-area corners and the
+    simplifier's choice between them must not hang on rounding of the absolute coordinates. Metres again after that."""
     p = ctx.p
     minx, miny, h = origin
     polys, labels = [], []
@@ -45,11 +51,12 @@ def vectorise(lab: np.ndarray, origin: tuple[float, float, float], planes: list,
         m = lab == label
         if m.sum() == 0:
             continue
-        ps = trace_polys(m, minx, miny, h)
+        ps = trace_polys(m, 0.0, 0.0, 1.0)
         polys.append(shapely.union_all(ps) if len(ps) > 1 else ps[0])
         labels.append(label)
-    outside = trace_polys(lab < 0, minx, miny, h)  # the outside is a coverage member too
-    cov = shapely.coverage_simplify(np.array(polys + outside, dtype=object), p.simplify_tol_m, simplify_boundary=False)
+    outside = trace_polys(lab < 0, 0.0, 0.0, 1.0)  # the outside is a coverage member too
+    cov = shapely.coverage_simplify(np.array(polys + outside, dtype=object), p.simplify_tol_m / h, simplify_boundary=False)
+    cov = shapely.transform(cov, lambda c: c * h + np.array([minx, miny]))
     res = []
     for label, g in zip(labels, cov[:len(polys)], strict=True):
         for part in (list(g.geoms) if g.geom_type == "MultiPolygon" else [g]):

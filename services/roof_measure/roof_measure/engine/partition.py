@@ -68,7 +68,7 @@ def _attempt(outline: Polygon, q: np.ndarray, qlab: np.ndarray, planes: list, th
     diag["flat_junk_absorbed"] = n_junk
     diag["small_facets_merged"] = n_small
     diag["coplanar_facets_merged"] = n_cop
-    out = straighten_partition(explode(out), outline, pl2, theta, ctx, q)
+    out = straighten_partition(explode(out), outline, pl2, theta, h, ctx, q)
     out = clean_facets(out, outline, ctx)
     out, n_strip = absorb_edge_strips(out, pl2, outline, ctx) if p.strip_absorb else (out, 0)
     diag["edge_strips_absorbed"] = n_strip

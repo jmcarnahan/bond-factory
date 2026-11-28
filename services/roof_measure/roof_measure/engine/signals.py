@@ -149,9 +149,10 @@ def tree_contact_pct(outline: Polygon, unassigned: np.ndarray) -> float:
     return round(float((dd < 0.8).mean() * 100), 1)
 
 
-def ring_roof_extra_ratio(wide: np.ndarray | None, wall: Polygon, p: EngineParams) -> float | None:
+def ring_roof_extra_ratio(wide: np.ndarray | None, wall: Polygon, anchor: tuple[float, float], p: EngineParams) -> float | None:
     """Area of planar roof-height returns OUTSIDE the wall line (ring 1.2-6 m) that connect to the roof, divided by
-    the wall-line area. ``wide`` is (m, 4) x, y, z, ASPRS class (world frame). None without usable ground."""
+    the wall-line area. ``wide`` is (m, 4) x, y, z, ASPRS class (world frame); its ``extra_cell_m`` grid hangs on the roof's
+    ``anchor`` (world frame), not on the wall's bounds. None without usable ground."""
     if wide is None:
         return None
     w = np.asarray(wide, float)
@@ -172,8 +173,9 @@ def ring_roof_extra_ratio(wide: np.ndarray | None, wall: Polygon, p: EngineParam
     pr = ring[(curv < 0.02) & (nrm[:, 2] > 0.6)]
     if len(pr) < 10:
         return 0.0
-    cs = 0.5
+    cs = p.extra_cell_m
     minx, miny, maxx, maxy = near.bounds
+    minx, miny = anchor[0] + math.floor((minx - anchor[0]) / cs) * cs, anchor[1] + math.floor((miny - anchor[1]) / cs) * cs
     nx, ny = int((maxx - minx) / cs) + 2, int((maxy - miny) / cs) + 2
     grid = np.zeros((ny, nx), bool)
     grid[((pr[:, 1] - miny) / cs).astype(int), ((pr[:, 0] - minx) / cs).astype(int)] = True

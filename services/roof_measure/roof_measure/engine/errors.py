@@ -26,10 +26,13 @@ class EngineFailure(EngineError):
 
 @dataclass(frozen=True)
 class Ctx:
-    """Parameters and deadline travelling together through the long loops."""
+    """Parameters, deadline and the roof's anchor travelling together through the long loops. ``anchor`` is the one
+    point (building frame, ``anchor.anchor_of`` of the roof returns) every grid, voxel and bin of the run hangs on;
+    a stage function called on its own (a unit test) gets the frame origin."""
 
     p: EngineParams
     deadline: float | None = None
+    anchor: tuple[float, float] = (0.0, 0.0)
 
     def check(self) -> None:
         """Raise EngineTimeout once the deadline has passed (no-op without a deadline)."""

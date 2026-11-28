@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import time
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -17,16 +18,18 @@ from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
 from . import axes
+from .anchor import anchor_of
 from .detect import detect_planes
 from .edge_measure import jump_points
 from .errors import Ctx, EngineInputError
 from .finish import assemble, facets_stage, quality_stage
+from .localframe import edge_out, facet_out, planes_in, planes_out, points_in, polygon_in, run_out
 from .outline import build_outline
 from .params import EngineParams
 from .partition import build_partition
 from .ring import ring_filter
 from .state import Run, Stages
-from .types import EngineResult, Quality, RoofPoints
+from .types import Edge, EngineResult, Facet, Quality, RoofPoints
 
 
 def is_county_outline(source: str) -> bool:
@@ -74,11 +77,12 @@ def _finite_xyz(points: RoofPoints) -> np.ndarray:
     return xyz[np.isfinite(xyz).all(1)]
 
 
-def _crop(pts: np.ndarray, wall: Polygon, p: EngineParams, diag: dict[str, Any]) -> np.ndarray:
-    """Points within footprint + 1.3 m; a dense cloud is thinned to one point per 0.22 m voxel (then capped)."""
+def _crop(pts: np.ndarray, wall: Polygon, anchor: tuple[float, float], p: EngineParams, diag: dict[str, Any]) -> np.ndarray:
+    """Points within footprint + 1.3 m; a dense cloud is thinned to one point per 0.22 m voxel on the roof's anchor
+    (then capped)."""
     crop = pts[shapely.contains_xy(wall.buffer(p.crop_buffer_m), pts[:, 0], pts[:, 1])]
     if len(crop) > p.thin_above_pts:
-        key = np.floor(crop[:, :3] / np.array([p.thin_voxel_m] * 3)).astype(np.int64)
+        key = np.floor((crop[:, :3] - np.array([anchor[0], anchor[1], 0.0])) / p.thin_voxel_m).astype(np.int64)
         _, ui = np.unique(key, axis=0, return_index=True)
         crop = crop[np.sort(ui)]
         diag["thinned"] = True
@@ -99,10 +103,13 @@ def _unusable(crop: np.ndarray, p: EngineParams) -> bool:
 def _detect_stage(run: Run, thetas: list[float]) -> tuple[list, np.ndarray, np.ndarray] | None:
     """Crop and detect planes. Returns (planes, crop, labels), or None when the crop is unusable."""
     p = run.ctx.p
-    run.stages.crop = crop = ring_filter(_crop(run.pts_all, run.wall, p, run.diag), run.wall, p, run.diag)
+    run.stages.crop = crop = ring_filter(_crop(run.pts_all, run.wall, run.ctx.anchor, p, run.diag), run.wall, p, run.diag)
     if _unusable(crop, p):
         return None
-    planes, plab = detect_planes(crop, run.wall, thetas if len(thetas) > 1 else thetas[0], run.ctx)
+    a = run.ctx.anchor  # detection runs in the roof's own frame (localframe.py)
+    planes, plab = detect_planes(points_in(crop, a, p), polygon_in(run.wall, a, p), thetas if len(thetas) > 1 else thetas[0],
+                                 replace(run.ctx, anchor=(0.0, 0.0)))
+    planes = planes_out(planes, a)
     run.diag["n_points"] = len(crop)
     run.diag["n_planes"] = len(planes)
     run.diag["axis_deg"] = round(thetas[0], 1)
@@ -131,6 +138,17 @@ def _outline_stage(run: Run, q: np.ndarray, qlab: np.ndarray, theta: float) -> P
     return Polygon(o.exterior)
 
 
+def _facets_local(run: Run, best_l, q_l: np.ndarray, o_l: Polygon) -> tuple[list[Facet], list[Edge]]:
+    """Facets and typed edges from the local-frame partition, returned in the building frame."""
+    a, p = run.ctx.anchor, run.ctx.p
+    jp = None if run.jump_pts is None else points_in(run.jump_pts, a, p)
+    run_l = replace(run, ctx=replace(run.ctx, anchor=(0.0, 0.0)), jump_pts=jp, stages=Stages())  # diag is shared
+    f_l, e_l = facets_stage(run_l, best_l, q_l, o_l)
+    facets, edges = [facet_out(f, a) for f in f_l], [edge_out(e, a) for e in e_l]
+    run.stages.facets, run.stages.edges = [replace(f) for f in facets], [replace(e) for e in edges]
+    return facets, edges
+
+
 def measure_stages(points: RoofPoints, footprint_m: BaseGeometry, *, params: EngineParams, deadline: float | None,
                    outline_source: str, parcel_match: str | None, context: np.ndarray | None
                    ) -> tuple[EngineResult, Stages]:
@@ -155,6 +173,7 @@ def measure_stages(points: RoofPoints, footprint_m: BaseGeometry, *, params: Eng
     if p.s3_axis:
         pts_all[:, :2] = axes.to_building_frame(xyz[:, :2], ang)
         diag["frame_rot_deg"] = round(ang, 2)
+    ctx = replace(ctx, anchor=tuple(float(v) for v in anchor_of(pts_all)))  # the one anchor of this roof
     theta = 0.0 if p.s3_axis else axes.dominant_axis(wall_world)
     thetas = [theta]  # one building axis (a second axis changed nothing in the spike's medians and was removed)
     diag["axes_deg"] = [round(theta, 1)]
@@ -180,13 +199,17 @@ def measure_stages(points: RoofPoints, footprint_m: BaseGeometry, *, params: Eng
     if dens0 < p.density_refuse and p.refuse_sparse:
         return refused("lidar_too_sparse", p, round(dens0, 1), outline_source), stages
     t = run.tick("outline", t)
-    best, h = build_partition(o, q, qlab, planes, theta, ctx, crop)
+    a = ctx.anchor  # the partition, facets and edges run in the roof's own frame (localframe.py)
+    q_l, o_l = points_in(q, a, p), polygon_in(o, a, p)
+    best_l, h = build_partition(o_l, q_l, qlab, planes_in(planes, a, p), theta, replace(ctx, anchor=(0.0, 0.0)),
+                                points_in(crop, a, p))
+    best = run_out(best_l, a)
     stages.run = best
     diag["grid_m"] = round(h, 3)
     diag.update(best.diag)
     diag["beta_used"] = best.beta
     t = run.tick("partition", t)
-    facets, edges = facets_stage(run, best, q, o)
+    facets, edges = _facets_local(run, best_l, q_l, o_l)
     t = run.tick("facets", t)
     quality_ = quality_stage(run, facets, o, crop, plab)
     flat_sq = round(sum(f.area_sqft for f in facets if f.roof_type == "flat"), 1)

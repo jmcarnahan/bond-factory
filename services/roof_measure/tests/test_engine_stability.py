@@ -18,6 +18,7 @@ import pytest
 import shapely
 from shapely import affinity
 
+from roof_measure.engine.anchor import anchor_of
 from roof_measure.engine.errors import Ctx
 from roof_measure.engine.load import roof_points_from_arrays
 from roof_measure.engine.measure import measure_stages
@@ -82,12 +83,13 @@ def test_the_label_lattice_follows_the_points_not_the_frame():
     """Moving the points and the outline together moves the raster with them and changes no label (to float noise: at most
     1 cell in 1000, where two planes cost the same)."""
     outline, q, qlab, planes, h, beta = _labelling_inputs("hip_d8")
-    ctx = Ctx(DEFAULT, None)
-    a, org_a = label_raster(outline, q, qlab, planes, h, beta, ctx)
+    anchor = tuple(anchor_of(q))
+    a, org_a = label_raster(outline, q, qlab, planes, h, beta, Ctx(DEFAULT, None, anchor))
     d = np.array([0.037, 0.021])
     q2 = q.copy()
     q2[:, :2] += d
-    b, org_b = label_raster(affinity.translate(outline, *d), q2, qlab, planes, h, beta, ctx)
+    moved = Ctx(DEFAULT, None, (anchor[0] + d[0], anchor[1] + d[1]))  # the roof's anchor moves with its points
+    b, org_b = label_raster(affinity.translate(outline, *d), q2, qlab, planes, h, beta, moved)
     # the planes are (a, b, c) of z = a x + b y + c: a shifted frame changes c only
     assert a.shape == b.shape
     assert np.mean(a != b) <= 0.001
