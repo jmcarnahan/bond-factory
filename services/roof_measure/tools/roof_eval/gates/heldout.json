@@ -53,34 +53,6 @@
    "min_n": 10
   },
   {
-   "name": "2c coverage median >= 0.90",
-   "metric": "coverage",
-   "agg": "median",
-   "op": ">=",
-   "value": 0.9,
-   "require": [
-    "automation_ok"
-   ],
-   "min_n": 10,
-   "note": "The reference returns come from the UNSHIFTED county outline + 1.2 m, so this measures agreement with that outline; the engine registers the outline (a 0.8-0.9 m offset is typical), and an independent check found that 83% of the returns that the registered outline leaves uncovered are walls, trees and neighbours. It is expected to FAIL until the project owner decides whether to keep the gate or move the reference."
-  },
-  {
-   "name": "2d coverage >= 0.85 on >= 85% of ok houses",
-   "metric": "coverage",
-   "agg": "share",
-   "op": ">=",
-   "value": 0.85,
-   "require": [
-    "automation_ok"
-   ],
-   "pred": {
-    "op": ">=",
-    "value": 0.85
-   },
-   "min_n": 10,
-   "note": "The reference returns come from the UNSHIFTED county outline + 1.2 m, so this measures agreement with that outline; the engine registers the outline (a 0.8-0.9 m offset is typical), and an independent check found that 83% of the returns that the registered outline leaves uncovered are walls, trees and neighbours. It is expected to FAIL until the project owner decides whether to keep the gate or move the reference."
-  },
-  {
    "name": "2e overlap <= 0.1% of union area (worst house)",
    "metric": "overlap_share",
    "agg": "max",

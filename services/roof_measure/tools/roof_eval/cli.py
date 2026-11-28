@@ -1,4 +1,4 @@
-"""Command line: python -m tools.roof_eval {eval,baseline,blind,blind-score,sweep} (see the roof-* Makefile targets)."""
+"""Command line: python -m tools.roof_eval {eval,baseline,blind,blind-score,sweep,synth,stability,check} (see the roof-* Makefile targets)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import baseline, blind, blind_score, data, runner, sweep, synth
+from . import baseline, blind, blind_score, check, data, runner, stability, sweep, synth
 
 GATES_DIR = Path(__file__).resolve().parent / "gates"
 
@@ -74,6 +74,20 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("sweep", help="truth-free run over a list of house dirs")
     _common(w)
     w.add_argument("--houses", required=True)
+    t = sub.add_parser("stability", help="run an engine on 7 variants of every house (outline nudged, input translated) and compare")
+    t.add_argument("--data")
+    t.add_argument("--split", default="tuning")
+    t.add_argument("--engine", help="'<cmd> {house_dir} {out_json}' (default $ROOF_EVAL_ENGINE)")
+    t.add_argument("--jobs", type=int, default=int(os.environ.get("JOBS") or 4))
+    t.add_argument("--out", required=True, help="directory for stability.jsonl and stability.md")
+    t.add_argument("--timeout", type=int, default=runner.engines.DEFAULT_TIMEOUT_S)
+    t.add_argument("--houses", help="comma list of house ids (default: the whole split)")
+    t.add_argument("--gates", help="stability gates JSON (default: tools/roof_eval/gates/stability.json)")
+    c = sub.add_parser("check", help="engine tests, synthetic gate, tuning split twice vs the current baseline, stability: stop at the first failure")
+    c.add_argument("--engine", help="'<cmd> {house_dir} {out_json}' (default: this tree's engine CLI)")
+    c.add_argument("--baseline", help="baseline name (default: gates/current_baseline.txt)")
+    c.add_argument("--jobs", type=int, default=int(os.environ.get("JOBS") or 4))
+    c.add_argument("--out", default="out/roof-check")
     r = sub.add_parser("reference", help="check or rebuild the frozen reference points under the data root")
     r.add_argument("--data")
     r.add_argument("--rebuild", action="store_true")
@@ -140,6 +154,12 @@ def main(argv: list[str] | None = None) -> int:
             print((cfg.out_dir / "synth.md").read_text())
             print(f"{'OK' if ok else 'FAIL'}: {sum(g['pass'] for g in gates)}/{len(gates)} cases pass gate 9; results in {cfg.out_dir}")
             return 0 if (synth.selftest_ok(gates) if a.selftest else ok) else 1
+        if a.cmd == "check":
+            return check.check(a.engine, a.baseline, Path(a.out), a.jobs)
+        if a.cmd == "stability":
+            return stability.stability(root=data.data_root(a.data), split=a.split, engine=a.engine, out_dir=Path(a.out), jobs=a.jobs,
+                                       timeout_s=a.timeout, houses=a.houses.split(",") if a.houses else None,
+                                       gates_file=Path(a.gates) if a.gates else None)
         if a.cmd == "sweep":
             cfg = _cfg(a, "sweep", Path("."))
             s_ = sweep.sweep(cfg, Path(a.houses), a.limit)
