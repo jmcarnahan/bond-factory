@@ -69,8 +69,8 @@ roof-stability:
 	$(PY) -m tools.roof_eval stability --split $(if $(SPLIT),$(SPLIT),tuning) --engine "$(ENGINE)" --out $(OUT) $(if $(JOBS),--jobs $(JOBS)) \
 	  $(if $(HOUSES),--houses $(HOUSES)) $(if $(GATES),--gates $(GATES)) $(ARGS)
 
-# roof-check [ENGINE="<cmd> {house_dir} {out_json}"] [BASELINE=name] [OUT=dir] [JOBS=n]: "did my engine change break anything", under 10 minutes.
-# Stops at the first failure: engine tests, synthetic gate, tuning split twice vs the current baseline
+# roof-check [ENGINE="<cmd> {house_dir} {out_json}"] [BASELINE=name] [OUT=dir] [JOBS=n]: "did my engine change break anything", about 11 minutes with data (4 jobs).
+# Stops at the first failure: the library tests, synthetic gate, tuning split twice vs the current baseline
 # (tools/roof_eval/gates/current_baseline.txt), stability. Stages 3-4 are skipped without $ROOF_EVAL_DATA. See tools/roof_eval/README.md.
 roof-check:
 	$(PY) -m tools.roof_eval check $(if $(ENGINE),--engine "$(ENGINE)") $(if $(BASELINE),--baseline $(BASELINE)) \

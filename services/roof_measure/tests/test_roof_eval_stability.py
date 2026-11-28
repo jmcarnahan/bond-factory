@@ -22,13 +22,13 @@ def variants(outline=OUTLINE):
 
 # ---- the variant builder ------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("name,vec", [("move_a", (0.07, 0.13)), ("move_b", (12.3, -7.7))])
+@pytest.mark.parametrize("name,vec", [("move_a", (0.07, 0.13)), ("move_b", (12.3, -7.7)), ("move_c", (500000.0, 250000.0))])
 def test_pure_translation_moves_points_wide_points_and_outline_by_the_same_vector(name, vec):
     v = variants()[name]
     d = np.array([vec[0], vec[1], 0.0])
-    assert np.allclose(v.points, PTS + d, atol=1e-12)
-    assert np.allclose(v.wide[:, :3], WIDE[:, :3] + d, atol=1e-12) and np.array_equal(v.wide[:, 3], WIDE[:, 3])
-    assert np.allclose(np.array(v.ring), np.array(OUTLINE.exterior.coords) + vec[:2], atol=1e-12)
+    assert np.allclose(v.points, PTS + d, atol=1e-9)
+    assert np.allclose(v.wide[:, :3], WIDE[:, :3] + d, atol=1e-9) and np.array_equal(v.wide[:, 3], WIDE[:, 3])
+    assert np.allclose(np.array(v.ring), np.array(OUTLINE.exterior.coords) + vec[:2], atol=1e-9)
 
 
 @pytest.mark.parametrize("name,vec", [("shift_x", (0.2, 0.0)), ("shift_y", (0.0, 0.2))])
@@ -163,8 +163,8 @@ def test_a_key_missing_from_one_run_is_a_difference():
 # ---- gates ----------------------------------------------------------------------------------------------------------
 
 def test_a_null_gate_never_fails_and_a_number_does():
-    tr = {"flagged": [{"house": "h"}]}
-    ol = {"share": 0.5}
+    tr = {"flagged": [{"house": "h"}], "failed_runs": 0}
+    ol = {"share": 0.5, "base_failed": 0}
     g = {g["name"]: g for g in S.evaluate_gates({"translation_exact": {"max_houses": None}, "outline_stable_share": {"min": None}}, tr, ol)}
     assert g["translation_exact"]["passed"] and g["outline_stable_share"]["passed"]
     g = {g["name"]: g for g in S.evaluate_gates({"translation_exact": {"max_houses": 0}, "outline_stable_share": {"min": 0.6}}, tr, ol)}
@@ -176,6 +176,55 @@ def test_a_null_gate_never_fails_and_a_number_does():
 def test_the_shipped_gate_file_has_both_gates():
     spec = json.loads(S.GATES_FILE.read_text())
     assert spec["translation_exact"] == {"max_houses": 0} and "min" in spec["outline_stable_share"]
+    assert spec["failed_runs"] == {"max": 0} and spec["base_failed"] == {"max": 0}
+
+
+# ---- a dead engine fails ---------------------------------------------------------------------------------------------
+
+DEAD = {"ok": False, "error": "crashed"}
+ALL_GATES = {"translation_exact": {"max_houses": 0}, "failed_runs": {"max": 0}, "base_failed": {"max": 0}, "outline_stable_share": {"min": None}}
+
+
+def _gates(recs):
+    tr, ol = S.translation_table(recs), S.outline_table(recs)
+    return {g["name"]: g for g in S.evaluate_gates(ALL_GATES, tr, ol)}, tr, ol
+
+
+def test_a_house_whose_base_run_failed_counts_as_different_in_the_translation_table():
+    base = run()
+    h = {"house": "h-x", "runs": {**house(base)["runs"], "base": copy.deepcopy(DEAD), "move_a": copy.deepcopy(DEAD)}}
+    t = S.translation_table([h])
+    assert [f["key"] for f in t["flagged"]] == ["base failed"]
+
+
+def test_every_run_failing_fails_the_failed_run_and_base_gates():
+    recs = [{"house": "h-x", "runs": {n: copy.deepcopy(DEAD) for n in S.VARIANTS}}]
+    g, tr, ol = _gates(recs)
+    assert tr["failed_runs"] == len(S.VARIANTS) and ol["n"] == 0
+    assert not g["failed_runs"]["passed"] and not g["base_failed"]["passed"] and not g["translation_exact"]["passed"]
+
+
+def test_a_base_that_ran_with_one_variant_failing_fails_with_the_count():
+    g, tr, _ = _gates([house(run(), move_b=copy.deepcopy(DEAD))])
+    assert tr["failed_runs"] == 1 and g["failed_runs"]["value"] == 1 and not g["failed_runs"]["passed"]
+    assert g["base_failed"]["passed"] and g["base_failed"]["value"] == 0
+
+
+def test_a_clean_run_passes_the_failure_gates():
+    g, _, _ = _gates([house(run())])
+    assert all(x["passed"] for x in g.values())
+
+
+def test_a_dead_engine_ends_with_fail_no_house_measured(tmp_path, capsys):
+    root = tmp_path / "root"
+    hd = root / "houses" / "h-1"
+    hd.mkdir(parents=True)
+    np.save(hd / "points.npy", PTS)
+    (hd / "footprint.json").write_text(json.dumps({"polygon": [list(p) for p in OUTLINE.exterior.coords]}))
+    (root / "manifest.json").write_text(json.dumps([{"id": "h-1", "split": "tuning"}]))
+    rc = S.stability(root=root, split="tuning", engine="false {house_dir} {out_json}", out_dir=tmp_path / "out", jobs=1,
+                     timeout_s=30, houses=None, gates_file=None)
+    assert rc == 1 and capsys.readouterr().out.strip().splitlines()[-1] == "stability: FAIL no house measured"
 
 
 # ---- end to end through the real engine -------------------------------------------------------------------------------
@@ -194,7 +243,7 @@ def test_end_to_end_on_two_synthetic_roofs_through_the_real_engine_cli(tmp_path)
         rows.append({"id": name, "split": "tuning"})
     (root / "manifest.json").write_text(json.dumps(rows))
     gates = tmp_path / "g.json"
-    gates.write_text(json.dumps({"translation_exact": {"max_houses": None}, "outline_stable_share": {"min": None}}))
+    gates.write_text(json.dumps({"translation_exact": {"max_houses": None}, "outline_stable_share": {"min": None}}))  # no failure gates: a clean run needs none
     engine = f"{shlex.quote(sys.executable)} -m roof_measure.engine.cli {{house_dir}} {{out_json}}"
     rc = S.stability(root=root, split="tuning", engine=engine, out_dir=tmp_path / "out", jobs=2, timeout_s=300,
                      houses=None, gates_file=gates)

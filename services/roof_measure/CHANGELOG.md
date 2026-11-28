@@ -2,8 +2,8 @@
 
 ## 0.7.0 (pipeline version; the contract says what a roof reports, and only ever adds; contract in ../../docs/contract-0.7.md)
 
-`PIPELINE_VERSION` 0.6.0 to 0.7.0 (keys the result cache). The contract changes; the geometry of the engine is the subject of the
-same release's other entries. A consumer must change: one totals key went and three came, and a new object kind exists.
+`PIPELINE_VERSION` 0.6.0 to 0.7.0 (keys the result cache). The contract changes and so does the geometry of the engine (the
+Engine and Tools entries below). A consumer must change: one totals key went and three came, and a new object kind exists.
 
 - **Totals keys:** removed `area_sqft_roof_edge` (kept for one release only; it always equalled `area_sqft`). Added, always written:
   `lantern_sides_ft` (the sum already inside `exposed_edge_ft`, now written once and used in both), `lantern_hips_ft` (an estimate
@@ -14,9 +14,23 @@ same release's other entries. A consumer must change: one totals key went and th
 - **Looked at, not added:** a `wall_ring_ft` key (headwall flashing closing a loop round a raised roof). Closed headwall rings round a raised roof occur on none of the tuning houses (one closed loop exists and it is a sunken deck), so the key is not in the contract; it can be added when a real roof needs it.
 - **Stability of the contract:** from 0.7.0 on, keys, kinds and edge types are only added (`docs/contract-0.7.md`, a test pins the
   26 keys as a subset). The example fixtures are `roof_measurement_0.7_{engine,sample}.json` (the engine example now shows a unit).
+- **Engine (a stable engine):** the geometry runs in the roof's own frame, so a pure translation of the input leaves every total
+  unchanged (it changed totals on most roofs of the tuning set before); a voxel or cell that a whole-centimetre return sits on
+  exactly is decided in integer micrometres, not by the last bit of a float. Plane support is a triangulated area, not a count
+  of grid cells. Small-facet and flat merges are decided on a plane's own returns. Pieces of one plane join only along
+  `same_plane_join_m` of shared edge. A step between two pitched planes that actually meet is typed as their ridge, hip or valley
+  (`step_gap_zero_m`), so edge TYPES can differ from 0.6.0 on the same roof. Facet polygons carry no repeated vertices.
+  Parameters removed: `support_cell_m`, `support_grid_m`, `support_cell_k`, `support_cell_max_m`, `ring_cell_m`,
+  `chain_crease_tol_m`. Added: `support_tri_k`, `support_edge_spacings`, `ring_span_r_m`, `extra_cell_m`, `local_grid_m`,
+  `local_slope`, `node_grid_m`, `chain_crease_tol_cells`, `same_plane_join_m`, `step_gap_zero_m`. Changed: `thin_radius_m` 0.55 to
+  0.45 and `thin2_keep_radius_m` 0.35 to 0.2 under the new, unbiased radius. Measured on the tuning set: houses whose totals change
+  under a pure translation 150 of 160 to 0; houses stable under a 0.1-0.2 m nudge of the outline 36% to 46%.
+- **Known:** the synthetic L roof with trees reads ridge + hip 4 ft long (its false headwall is gone); the roof edge still moves with the county outline (the edge finder), see `tools/roof_eval/README.md`.
+- **Tools:** `python -m tools.roof_eval stability` (pure translations and outline nudges; a dead engine fails it) and `roof-check`
+  (library tests, synthetic gate, tuning split twice, stability) are new; gates 2c and 2d are removed.
 - The block-path engine, the older planes family, the agent paths and the verifier were removed in 0.6.0; the last commit that contains them is 2927c38.
 
-## 0.6.0 (pipeline version; one roof, one set of totals, chimneys and lanterns; contract in ../../docs/contract-0.6.md)
+## 0.6.0 (pipeline version; one roof, one set of totals, chimneys and lanterns; contract in ../../docs/contract-0.7.md, now 0.7)
 
 `PIPELINE_VERSION` 0.5.1 to 0.6.0 (keys the result cache: every stored roof is recomputed). A consumer must change: totals keys,
 `measure` arguments, the example fixture. Roofs measure differently from 0.5.1 (areas, outline, edge types: see the bullets); read
@@ -201,7 +215,7 @@ the planes-only example carry the new version string (only that line changed). T
 
 ## 0.4.0 (pipeline version; contract name unchanged, see ../../docs/contract-0.3.md)
 
-<!-- Sections below are merged by the director from the three builders of the roof-houses round. -->
+<!-- Sections below are merged by the maintainer from the three builders of the roof-houses round. -->
 
 ### Every building on the lot (bf-lot)
 - New optional `measure(..., include_other_buildings=False)`. With `True` the other county outlines of the parcel

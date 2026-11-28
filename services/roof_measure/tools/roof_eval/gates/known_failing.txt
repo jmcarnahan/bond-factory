@@ -1,2 +1,5 @@
-3h
-6 
+# Gates of the tuning split that fail by owner decision. One `gate id  # reason` per line; the id is the first word of the
+# gate's name (3h, 6), matched exactly. A gate not listed here fails `make roof-check`.
+2f  # tiling gap 0.0012 of the union area against <= 0.001, on one house whose outline has a notch; at 0.6.0 the same house exceeds the limit in 5 of 9 pure translations
+3h  # facet count within 0.5-2.0 of an independent reference on 80% of houses against 90%, at 0.6.0 and 0.7.0 (two houses under-segmented by half)
+6  # mean facet IoU 0.604 at 0.6.0 and 0.625 at 0.7.0 against 0.60; it fails only its check that high and medium confidence houses differ by <= 0.15

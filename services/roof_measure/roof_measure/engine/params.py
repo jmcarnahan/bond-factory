@@ -92,6 +92,7 @@ class EngineParams:
     coplanar_near_m: float = 0.8  # m: the two point sets must come this close
     plane_min_pts: int = 12  # pts: smallest plane kept
     plane_min_area_m2: float = 4.0  # m2: smallest plane kept (unless "good small"): it covers at least 4 m2 of real roof (support.py area, phase-free)
+    support_edge_spacings: float = 0.5  # spacings: a return stands for half a spacing beyond itself, so the support reaches this far past its triangles' boundary (engine/support.py)
     support_tri_k: float = 2.5  # spacings: a triangle of a plane's returns covers roof when its longest side is at most this (engine/support.py; synthetic: within 2 % of the true area at 4-16 pts/m2)
     good_small_area_m2: float = 1.5  # m2: a clean small plane (dormer, hip end) is kept when it covers at least this much real roof
     good_small_rms_m: float = 0.05  # m

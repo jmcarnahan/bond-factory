@@ -167,7 +167,9 @@ no longer exists. `ridge_hip_ft` is the plain sum: a crease between two low-slop
 - Object kinds: `unit` is new. Any object on a facet that is not pitched is a `unit` (before: a lantern-sized one was `unknown`, a small
   one on a flat roof a `chimney`). `chimney_count` and `chimney_perimeter_ft` therefore count pitched-roof chimneys only.
 - Objects: a lantern carries `hips_ft`.
-- Edges: unchanged. The geometry of the engine is not part of this contract; `pipeline_version` moves with it.
+- Edges: the vocabulary is unchanged, but edge TYPES can differ from 0.6.0 on the same roof (a step between two pitched planes that
+  actually meet is typed as their ridge, hip or valley). The geometry of the engine is not part of this contract; `pipeline_version` moves with it.
+- A chimney-shaped object on a low-slope facet is a `unit` and is NOT in `chimney_count` or `chimney_perimeter_ft`.
 - `docs/contract-0.6.md` became this file.
 
 ## Stability of this contract

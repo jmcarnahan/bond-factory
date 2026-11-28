@@ -158,6 +158,8 @@ def _best_neighbour(i: int, items: list, planes: list, q: np.ndarray, qlab: np.n
             continue
         mj = shapely.contains_xy(p2, q[:, 0], q[:, 1]) & (qlab == l2)
         rj = pres(planes[l2], q[mj]) if mj.sum() else np.zeros(1)
+        # ri deliberately uses every return inside facet i: returns of other planes inside a small facet are evidence it is
+        # drawn wrong (the variant using only its own plane's inliers was tried and kept facets that should merge).
         ri = pres(planes[l2], q[inside]) if inside.sum() else np.zeros(0)
         rms0 = float(np.sqrt((rj ** 2).mean()))
         rms1 = float(np.sqrt((np.concatenate([rj, ri]) ** 2).mean()))

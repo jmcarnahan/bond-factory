@@ -2,21 +2,23 @@
 
 ## Changing the engine
 
-The loop (target: under 10 minutes; one command):
+The loop (about 11 minutes at `JOBS=4`: tests 3, synthetic 0.2, tuning twice 2, stability 5.5; one command):
 1. Edit. Run `make roof-check` (`ENGINE=` to point at another worktree, see below). It stops at the first failure and prints one
-   PASS/FAIL line per stage: (1) the engine tests, (2) the synthetic gate, (3) the tuning split twice against the newest frozen
+   PASS/FAIL line per stage: (1) the library's whole test suite, (2) the synthetic gate, (3) the tuning split twice against the newest frozen
    baseline (`gates/current_baseline.txt`; the two runs must be identical; the comparison and every gate must pass except the ones
-   in `gates/known_failing.txt`), (4) the stability run. Without `$ROOF_EVAL_DATA` stages 3-4 print "no data: skipped" and exit 0.
+   in `gates/known_failing.txt`: one `id  # reason` per line, matched on the gate's id, the first word of its name), (4) the
+   stability run. Without `$ROOF_EVAL_DATA` stages 3-4 print "no data: skipped", exit 0, and the last line names them
+   (`roof-check: PASS (stages 3-4 skipped: no data)`).
 2. If the compare flags houses, open `out/roof-check/eval/summary.json` (`compare.flagged`: id and reason), then look at
    the house: `out/roof-check/eval/results/<id>.json` (facets, totals) against `baselines/<name>/results/<id>.json`, or draw both
    with `render.py`. Decide from the facets whether the new answer is better; never from the totals alone.
 3. A baseline is re-frozen (`make roof-baseline NAME=lib-x.y.z CONFIRM=1`, then edit `gates/current_baseline.txt`) only by the
-   director, once, when a new library version is accepted; a builder never freezes one to make a check pass.
+   maintainer, once, when a new library version is accepted; a builder never freezes one to make a check pass.
 
 Three rules keep changes small:
 - Hang every grid, bin, voxel and snap on `engine/anchor.py anchor_of`, never on the frame origin, a bounds corner or a crop.
 - A quantity that DECIDES something (a count, a type, a split) must not depend on grid phase or on 10 cm of outline: the
-  stability run proves it (pure translation: identical; outline +-0.1 m / shifted 0.2 m: the same roof within the tolerances).
+  stability run proves it (pure translation: every total within 0.05 ft / 0.5 sq ft and every count exactly equal; outline +-0.1 m / shifted 0.2 m: the same roof within the tolerances).
 - Totals keys are only ever ADDED after 0.7.0; a rename or removal breaks stored results and the apps.
 
 What each gate protects: `translation_exact` the same roof gives the same numbers wherever it sits in the frame;
@@ -32,11 +34,15 @@ tree, so a plain `<their>/.venv/bin/python -m roof_measure.engine.cli` imports T
 
 ## Stability (`make roof-stability`, `python -m tools.roof_eval stability`)
 
-Seven runs per house: base; the outline buffered +0.1 m and -0.1 m; the outline shifted 0.2 m along x and along y; and two
-pure translations of the points, the wide points and the outline together, by (0.07, 0.13) and (12.3, -7.7) m. `--houses a,b`
+Eight runs per house: base; the outline buffered +0.1 m and -0.1 m; the outline shifted 0.2 m along x and along y; and three
+pure translations of the points, the wide points and the outline together, by (0.07, 0.13), (12.3, -7.7) and
+(500000, 250000) m. `--houses a,b`
 narrows it, `--jobs n` sets the pool. Writes `stability.jsonl` (every total of every run) and `stability.md`.
 - TRANSLATION: houses whose totals differ from base by more than 0.05 ft, 0.5 sqft (0.005 squares) or at all on any count or the
-  facet count; a run that failed counts as a difference. Gate `translation_exact` (`gates/stability.json`): none.
+  facet count; a run that failed, or a house whose base run failed, counts as a difference. A pure translation must agree
+  within that tolerance (0.05 ft / 0.5 sq ft) and exactly on counts: it is not required to be bit-identical. Gates
+  (`gates/stability.json`): `translation_exact` no house differs; `failed_runs` and `base_failed` none (a dead engine
+  fails, and with no house measured the last line is `stability: FAIL no house measured`).
 - OUTLINE: spread = max - min over base and the four outline variants of area, eave+rake, ridge+hip, valley, flashing
   (step + wall) and facet count. A house is stable when area <= 1.5% of base, eave+rake <= max(3 ft, 1.5%), ridge+hip <=
   max(4 ft, 4%) and flashing <= 6 ft. Read the median / p90 / max rows for the typical and bad case and the "least stable"
@@ -54,8 +60,8 @@ regression set (layout in `data.py`). Run from `services/roof_measure`.
 | `make roof-blind-score GRADES=grades.tsv KEY=key.json` | A/B/C counts with Wilson 95% intervals |
 | `make roof-synth ENGINE=... [ONLY=substr] [GATES=g.json]` | gate 9 over the synthetic roofs (tolerances from `synth_gates` in gates.json); `ENGINE=oracle` returns the exact roof and exits 1 by design (it answers below 4 pts/m2); `ARGS=--selftest` exits 0 iff only those cases fail |
 | `make roof-sweep HOUSES=<dir> ENGINE=...` | truth-free run: automation, verdicts, parcel match, failures, runtime |
-| `make roof-stability ENGINE=... OUT=<dir> [HOUSES=a,b]` | 7 runs per house (outline nudged, input translated); exit 1 on a failed stability gate |
-| `make roof-check [ENGINE=...] [BASELINE=x]` | engine tests, synthetic gate, tuning split twice vs the baseline, stability: stops at the first failure |
+| `make roof-stability ENGINE=... OUT=<dir> [HOUSES=a,b]` | 8 runs per house (outline nudged, input translated three times); exit 1 on a failed stability gate, a failed run, or no house measured |
+| `make roof-check [ENGINE=...] [BASELINE=x]` | library tests, synthetic gate, tuning split twice vs the baseline, stability: stops at the first failure |
 
 Engines are commands: `ENGINE="<cmd> {house_dir} {out_json}"`, or the adapters `library` (stored envelope; one datum
 constant per building, no per-facet refit; `library:ground` takes it from the ground ring) and `results-dir:<dir>`

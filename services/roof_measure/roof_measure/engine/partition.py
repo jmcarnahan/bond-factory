@@ -58,6 +58,7 @@ def _attempt(outline: Polygon, q: np.ndarray, qlab: np.ndarray, planes: list, th
     lab, origin = label_raster(outline, q, qlab2, pl2, h, beta, ctx)
     lab = absorb_labels(lab, origin, pl2, q, qlab2, diag, ctx)
     out = clean_facets(vectorise(lab, origin, pl2, ctx), outline, ctx)
+    # merge_small_facets must run before merge_flat_fitting: the labels it merges are resolved only in junk.py's owners map.
     out, n_small = merge_small_facets(out, pl2, q, qlab2, ctx)
     out, n_cop = merge_coplanar_facets(out, pl2, ctx)
     out, n_flat = merge_flat_fitting(out, pl2, q, qlab2, ctx) if p.flat_merge_fitting else (out, 0)

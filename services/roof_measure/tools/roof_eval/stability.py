@@ -1,9 +1,10 @@
 """``python -m tools.roof_eval stability``: does the engine give the same roof when the INPUT is moved a little?
 
-Per house seven runs of the same engine command as ``eval``: ``base``; the outline buffered +0.1 m and -0.1 m (mitre);
-the outline alone shifted by (0.2, 0) and (0, 0.2) m; and two PURE translations (points, wide points and outline all
-moved by the same vector). A pure translation must change nothing (the engine hangs every grid on a robust anchor of the
-points), so ``translation_exact`` allows no house to differ. The outline variants imitate a county outline that is 10-20 cm
+Per house eight runs of the same engine command as ``eval``: ``base``; the outline buffered +0.1 m and -0.1 m (mitre);
+the outline alone shifted by (0.2, 0) and (0, 0.2) m; and three PURE translations (points, wide points and outline all
+moved by the same vector; one far from the origin). A pure translation must change no total beyond the tolerance below
+(the engine hangs every grid on a robust anchor of the points), so ``translation_exact`` allows no house to differ. A run
+that failed fails the gates ``failed_runs`` and ``base_failed``: a dead engine is never a pass. The outline variants imitate a county outline that is 10-20 cm
 different; the share of houses whose totals stay within the practical ordering tolerances below is ``outline_stable_share``.
 Output: ``stability.jsonl`` (per house, every total per run), ``stability.md`` and the same text on stdout.
 """
@@ -26,7 +27,7 @@ from . import data, engines
 GATES_FILE = Path(__file__).resolve().parent / "gates" / "stability.json"
 BUFFER_M = 0.1  # outline buffered in and out (mitre joins)
 SHIFT_M = 0.2  # outline-only shifts along x and y
-MOVES = {"move_a": (0.07, 0.13), "move_b": (12.3, -7.7)}  # pure translations, metres
+MOVES = {"move_a": (0.07, 0.13), "move_b": (12.3, -7.7), "move_c": (500000.0, 250000.0)}  # pure translations, metres
 OUTLINE_VARIANTS = ("buf+0.1", "buf-0.1", "shift_x", "shift_y")
 VARIANTS = ("base", *OUTLINE_VARIANTS, *MOVES)
 # The practical ordering tolerances of the plan (a roof "is the same" when the numbers an estimator orders by agree this closely)
@@ -123,7 +124,7 @@ def _house_inputs(hdir: Path) -> tuple[np.ndarray, np.ndarray | None, Polygon]:
 
 
 def run_all(template: str, roots: dict[str, Path], jobs: int, timeout_s: int, workdir: Path) -> list[dict[str, Any]]:
-    """Seven runs per house through a pool; one record per house in id order."""
+    """One run per variant and house through a pool; one record per house in id order."""
     variants: dict[str, dict[str, Variant | None]] = {}
     failed_in: dict[str, str] = {}
     for hid, hdir in roots.items():
@@ -164,11 +165,12 @@ def tolerance(key: str) -> float:
 
 def translation_diff(base: dict[str, Any], run: dict[str, Any]) -> tuple[str, float] | None:
     """(worst key, difference) when ``run`` differs from ``base`` beyond tolerance, else None. A run that failed when the base
-    did not (or the reverse) is a difference; a key present in one only is an infinite one."""
-    if base["ok"] != run["ok"]:
-        return ("failed" if base["ok"] else "base failed", float("inf"))
+    did not (or the reverse) is a difference, and so is a failed base (nothing to compare with); a key present in one only is
+    an infinite one."""
     if not base["ok"]:
-        return None
+        return ("base failed", float("inf"))
+    if not run["ok"]:
+        return ("failed", float("inf"))
     a = {**base["totals"], "facets": float(base["facets"])}
     b = {**run["totals"], "facets": float(run["facets"])}
     worst: tuple[str, float, float] | None = None  # key, excess over tolerance, difference
@@ -273,12 +275,16 @@ def evaluate_gates(spec: dict[str, Any], tr: dict[str, Any], ol: dict[str, Any])
     out.append({"name": "translation_exact", "limit": mx, "value": len(tr["flagged"]),
                 "passed": mx is None or len(tr["flagged"]) <= mx})
     mn = (spec.get("outline_stable_share") or {}).get("min")
+    for name in ("failed_runs", "base_failed"):  # a dead engine fails: every run failing is not "no difference"
+        mx = (spec.get(name) or {}).get("max")
+        value = tr["failed_runs"] if name == "failed_runs" else ol["base_failed"]
+        out.append({"name": name, "limit": mx, "value": value, "passed": mx is None or value <= mx})
     out.append({"name": "outline_stable_share", "limit": mn, "value": round(ol["share"], 4), "passed": mn is None or ol["share"] >= mn})
     return out
 
 
 def render(tr: dict[str, Any], ol: dict[str, Any], gates: list[dict[str, Any]]) -> str:
-    L = [f"# Stability ({tr['n']} houses x {len(VARIANTS)} runs)", "", "## TRANSLATION (move_a, move_b vs base; must be identical)", "",
+    L = [f"# Stability ({tr['n']} houses x {len(VARIANTS)} runs)", "", "## TRANSLATION (move_a, move_b, move_c vs base; must agree within 0.05 ft / 0.5 sq ft, counts exactly)", "",
          f"houses that differ: {len(tr['flagged'])} of {tr['n']}; failed runs (all variants): {tr['failed_runs']}",
          (f"of those: material (a length over {MATERIAL_FT:g} ft, area over {MATERIAL_AREA_PCT:g}%, any count or facet count, a failure) "
          f"{tr['split']['material']}; between {tr['split']['between']}; noise (every length under {NOISE_FT:g} ft, area under "
@@ -328,5 +334,8 @@ def stability(*, root: Path, split: str, engine: str | None, out_dir: Path, jobs
     (out_dir / "stability.md").write_text(text + "\n")
     bad = [g for g in gates if not g["passed"]]
     print(text)
+    if not ol["n"]:
+        print("stability: FAIL no house measured")
+        return 1
     print("stability: PASS" if not bad else "stability: FAIL " + "; ".join(f"{g['name']} {g['value']} vs {g['limit']}" for g in bad))
     return 1 if bad else 0

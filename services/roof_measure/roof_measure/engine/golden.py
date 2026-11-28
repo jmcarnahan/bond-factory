@@ -20,6 +20,7 @@ from .load import roof_points_from_arrays
 from .measure import measure_stages
 from .params import DEFAULT, EngineParams
 from .plane_math import aspect_deg, pitch_rise, pres
+from .result_json import rounded_ring
 from .state import Stages
 from .types import EngineResult
 
@@ -41,7 +42,7 @@ def run_case(name: str, params: EngineParams = DEFAULT) -> tuple[EngineResult, S
 
 
 def _ring(poly: Polygon) -> list[list[float]]:
-    return [[round(x, 2), round(y, 2)] for x, y in poly.exterior.coords]
+    return [list(pt) for pt in rounded_ring(poly, 2)]
 
 
 def _planes_view(res: EngineResult, st: Stages) -> dict[str, Any]:

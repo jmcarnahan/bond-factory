@@ -28,6 +28,14 @@ def _xy_in(xy: np.ndarray, anchor: tuple[float, float], p: EngineParams) -> np.n
     return np.round((xy - np.asarray(anchor)) / p.local_grid_m) * p.local_grid_m
 
 
+def cell_index(coord: np.ndarray, origin: float, cell: float, p: EngineParams) -> np.ndarray:
+    """Index of the ``cell``-wide cell (on ``origin``) each coordinate lies in, by integer micrometre arithmetic: a
+    coordinate that sits on a cell edge (a whole-centimetre return on a 0.22 m voxel) lands in the same cell wherever the
+    roof is, where ``floor((c - origin) / cell)`` on floats is decided by the last bit of ``c - origin``."""
+    um = np.round((np.asarray(coord, float) - origin) / p.local_grid_m).astype(np.int64)
+    return um // round(cell / p.local_grid_m)
+
+
 def points_in(pts: np.ndarray, anchor: tuple[float, float], p: EngineParams) -> np.ndarray:
     """(n, >= 2) points in the local frame (z and any further columns unchanged)."""
     out = np.array(pts, float, copy=True)

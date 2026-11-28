@@ -20,7 +20,7 @@ void main() {
     expect(m.methodUsed, 'planes');
   });
 
-  test('the envelope totals are the 27 contract keys and model.totals carries the same values', () {
+  test('the envelope totals are the 26 contract keys and model.totals carries the same values', () {
     expect(m.totals.toJson().keys.toSet(), RoofEngineTotals.knownKeys.toSet());
     expect(model.totals.engine, m.totals);
   });

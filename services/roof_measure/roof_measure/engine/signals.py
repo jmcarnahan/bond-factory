@@ -13,6 +13,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon
 
+from .localframe import cell_index
 from .normals import knn_normals
 from .params import EngineParams
 from .types import Facet, Quality
@@ -175,12 +176,13 @@ def ring_roof_extra_ratio(wide: np.ndarray | None, wall: Polygon, anchor: tuple[
         return 0.0
     cs = p.extra_cell_m
     minx, miny, maxx, maxy = near.bounds
-    minx, miny = anchor[0] + math.floor((minx - anchor[0]) / cs) * cs, anchor[1] + math.floor((miny - anchor[1]) / cs) * cs
-    nx, ny = int((maxx - minx) / cs) + 2, int((maxy - miny) / cs) + 2
+    cx0, cx1 = (int(v) for v in cell_index(np.array([minx, maxx]), anchor[0], cs, p))
+    cy0, cy1 = (int(v) for v in cell_index(np.array([miny, maxy]), anchor[1], cs, p))
+    nx, ny = cx1 - cx0 + 2, cy1 - cy0 + 2
     grid = np.zeros((ny, nx), bool)
-    grid[((pr[:, 1] - miny) / cs).astype(int), ((pr[:, 0] - minx) / cs).astype(int)] = True
+    grid[cell_index(pr[:, 1], anchor[1], cs, p) - cy0, cell_index(pr[:, 0], anchor[0], cs, p) - cx0] = True
     grid = ndi.binary_closing(grid, iterations=1)
-    gx, gy = np.meshgrid(minx + (np.arange(nx) + 0.5) * cs, miny + (np.arange(ny) + 0.5) * cs)
+    gx, gy = np.meshgrid(anchor[0] + (cx0 + np.arange(nx) + 0.5) * cs, anchor[1] + (cy0 + np.arange(ny) + 0.5) * cs)
     roofcells = shapely.contains_xy(wall.buffer(1.4), gx, gy)
     lab, _ = ndi.label(grid | roofcells)
     touching = sorted(set(np.unique(lab[roofcells & (lab > 0)]).tolist()))

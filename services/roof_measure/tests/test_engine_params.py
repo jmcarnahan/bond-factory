@@ -44,7 +44,7 @@ def test_the_plan_numbers_are_the_defaults():
 
 
 # The default parameter hash is the key of every cached result: a deliberate change re-pins it (and bumps PIPELINE_VERSION).
-DEFAULT_HASH = "f8d810c0ebff0bb1dd6cbe1f07d6cecab43793698ab921ec2d08f90271c053f6"
+DEFAULT_HASH = "0a3d720e8d782db8efa4ba6e6da6e97197356ee2285afac567c0e3a57b4bf3cb"
 
 
 def test_the_default_parameter_hash_is_pinned():

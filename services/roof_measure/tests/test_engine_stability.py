@@ -162,6 +162,7 @@ def test_a_small_piece_whose_returns_lie_on_the_neighbour_still_merges(n_clutter
     ((3.01, 3.01, 6.0, 6.0), 2),  # 1.4 cm apart at the corner: two faces (as before)
     ((3.0, 0.0, 6.0, 3.0), 1),  # share the 3 m edge x = 3: one facet
     ((3.0, 2.4, 6.0, 5.4), 1),  # share 0.6 m of edge (more than the 0.5 m a join needs): one facet
+    ((3.0, 2.7, 6.0, 5.7), 2),  # share 0.3 m of edge (less than the 0.5 m a join needs): two faces
 ])
 def test_pieces_of_one_plane_join_only_along_an_edge(second, expected):
     from shapely.geometry import box

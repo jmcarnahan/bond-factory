@@ -3,9 +3,11 @@
 Limits written before the first run (the brief's acceptance numbers): on the clean facets of the synthetic roofs the
 median area error is within 5 % at 8 pts/m2 and within 10 % at 4 pts/m2 (16 pts/m2: 5 %), facet by facet within 12 %
 at 8 pts/m2 for facets of at least 10 m2; a translation of the returns changes the area by float noise only; the
-inscribed radius of a 1.0 m wide strip is 0.5 m within half a spacing (the outermost returns stand anywhere up to a
-spacing inside the edge and the estimate adds half a spacing back: 0.18 m at 8 pts/m2; a first limit of 0.1 m was
-wrong, the strip reads 0.62); returns on one line cover nothing.
+inscribed radius of a strip of width w sampled at spacing s lies in [w/2 - s/2, w/2 + s/2] (derivation: the outermost
+returns stand between 0 and s inside each edge, so the triangles' boundary is at most s inside it and a return is at most
+w/2 from it, at least w/2 - s; the estimate adds the edge allowance s/2 back), and on a regular lattice it is exactly
+w/2 (the outermost rows stand s/2 inside the edge, the middle row is (w - s)/2 from either boundary, plus s/2): a
+dropped allowance reads w/2 - s/2, a full spacing too much reads w/2 + s/2; returns on one line cover nothing.
 """
 
 from __future__ import annotations
@@ -59,8 +61,17 @@ def test_a_strip_is_thin():
     xy = np.c_[gx.ravel() + rng.uniform(0, sp, gx.size), gy.ravel() + rng.uniform(0, sp, gx.size)]
     xy = xy[(xy[:, 0] < 10.0) & (xy[:, 1] < 1.0)]
     s = support_of(xy, DEFAULT)
-    assert abs(s.radius() - 0.5) <= 0.5 * sp, s.radius()
+    assert 0.5 - 0.5 * sp <= s.radius() <= 0.5 + 0.5 * sp, s.radius()
     assert abs(s.area - 10.0) <= 1.5, s.area
+
+
+def test_the_radius_of_a_lattice_strip_is_half_its_width():
+    sp = 0.2  # a strip 5 spacings wide (w = 1.0 m): rows at s/2, 3s/2, ... 9s/2, 40 columns
+    gx, gy = np.meshgrid((np.arange(40) + 0.5) * sp, (np.arange(5) + 0.5) * sp)
+    s = support_of(np.c_[gx.ravel(), gy.ravel()], DEFAULT)
+    assert s.spacing == pytest.approx(sp, rel=1e-6)
+    assert s.radius() == pytest.approx(0.5, abs=0.1 * sp)  # w/2; without the allowance it is 0.4
+    assert s.area == pytest.approx((40 * 5 - 1) * sp * sp, rel=0.01)  # triangles + the allowance round the boundary
 
 
 def test_returns_on_a_line_cover_nothing():

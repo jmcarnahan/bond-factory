@@ -50,3 +50,9 @@ def test_the_example_origin_projects_back_to_its_frame_origin():
     # the example's frame origin is the placeholder spot lat 0, lng 0 in its zone (synth_engine_envelope)
     x0, y0 = Transformer.from_crs(4326, 32631, always_xy=True).transform(0.0, 0.0)
     assert o["epsg"] == 32631 and abs(x - x0) < 0.01 and abs(y - y0) < 0.01
+
+
+def test_no_facet_polygon_of_the_example_has_two_equal_consecutive_vertices():
+    for f in json.loads(PATH.read_text())["model"]["facets"]:
+        ring = f["polygon"]
+        assert all(ring[i] != ring[i - 1] for i in range(1, len(ring))), f["id"]

@@ -23,7 +23,7 @@ from .detect import detect_planes
 from .edge_measure import jump_points
 from .errors import Ctx, EngineInputError
 from .finish import assemble, facets_stage, quality_stage
-from .localframe import edge_out, facet_out, planes_in, planes_out, points_in, polygon_in, run_out
+from .localframe import cell_index, edge_out, facet_out, planes_in, planes_out, points_in, polygon_in, run_out
 from .outline import build_outline
 from .params import EngineParams
 from .partition import build_partition
@@ -79,10 +79,11 @@ def _finite_xyz(points: RoofPoints) -> np.ndarray:
 
 def _crop(pts: np.ndarray, wall: Polygon, anchor: tuple[float, float], p: EngineParams, diag: dict[str, Any]) -> np.ndarray:
     """Points within footprint + 1.3 m; a dense cloud is thinned to one point per 0.22 m voxel on the roof's anchor
-    (then capped)."""
+    (then capped). The voxel of a point is exact under a translation in x and y (``cell_index``); z is not anchored (a
+    vertical shift is not a supported move)."""
     crop = pts[shapely.contains_xy(wall.buffer(p.crop_buffer_m), pts[:, 0], pts[:, 1])]
     if len(crop) > p.thin_above_pts:
-        key = np.floor((crop[:, :3] - np.array([anchor[0], anchor[1], 0.0])) / p.thin_voxel_m).astype(np.int64)
+        key = np.stack([cell_index(crop[:, i], anchor[i] if i < 2 else 0.0, p.thin_voxel_m, p) for i in range(3)], axis=1)
         _, ui = np.unique(key, axis=0, return_index=True)
         crop = crop[np.sort(ui)]
         diag["thinned"] = True

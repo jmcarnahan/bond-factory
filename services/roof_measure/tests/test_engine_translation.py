@@ -83,3 +83,37 @@ def test_the_voxel_thinning_moves_with_the_input():
     _res, thin = _run("hip_d8_trees", 0.0, 0.0, THINNED)
     assert len(thin.crop) < 0.9 * len(full.crop)  # the voxel lattice is really in play
     _assert_stages_move_with_the_input("hip_d8_trees", THINNED)
+
+
+QUANT_OFFSETS = [(12.3, -7.7), (0.07, 0.13), (500000.0, 250000.0)]  # whole centimetres, as the source LiDAR is delivered
+QUANT_THIN = DEFAULT.replace(thin_above_pts=500)  # the default 0.22 m voxel: a whole number of centimetres, so a voxel edge meets many points
+
+
+def _run_quantised(name: str, dx: float, dy: float, params=QUANT_THIN):
+    """Like ``_run`` with every world coordinate a whole centimetre (as delivered point clouds are), before and after the move.
+    The county outline is a few millimetres off the centimetre lattice, as a real one is: a synthetic wall exactly on the
+    lattice puts returns exactly on the edge finder's strip borders, which no real roof does."""
+    c = {c.name: c for c in cases()}[name]
+    pts = c.points().copy()
+    pts[:, :3] = np.round(pts[:, :3], 2)
+    pts[:, 0] = np.round(pts[:, 0] + dx, 2)
+    pts[:, 1] = np.round(pts[:, 1] + dy, 2)
+    wall = affinity.translate(c.roof.wall_polygon(), dx + 0.0037, dy + 0.0021)
+    rp = roof_points_from_arrays(pts[pts[:, 3] == 1][:, :3], wall, pts)
+    return measure_stages(rp, wall, params=params, deadline=None, outline_source="county", parcel_match="given", context=pts)
+
+
+@pytest.mark.parametrize("dx,dy", QUANT_OFFSETS)
+def test_voxel_thinning_of_centimetre_points_is_exact_under_translation(dx, dy):
+    """A 0.22 m voxel edge falls exactly on a centimetre point, so which voxel it joins must not hang on the last float bit
+    of ``x - anchor`` (a move of 12.3 m flipped about 0.7% of the points): the thinned crop is the same set of points,
+    moved, and the totals are identical, even at coordinates of 5e5 m."""
+    res0, st0 = _run_quantised("hip_d8_trees", 0.0, 0.0)
+    res, st = _run_quantised("hip_d8_trees", dx, dy)
+    assert len(st0.crop) < len(_run_quantised("hip_d8_trees", 0.0, 0.0, DEFAULT)[1].crop)  # the thinning really ran
+    d = _frame_shift(st0, dx, dy)
+    crop = st.crop.copy()
+    crop[:, :2] -= d
+    assert len(crop) == len(st0.crop)
+    assert np.abs(np.sort(crop, axis=0) - np.sort(st0.crop, axis=0)).max() <= 1e-6
+    assert res.totals == res0.totals

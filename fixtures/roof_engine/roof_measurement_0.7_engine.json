@@ -35,7 +35,7 @@
     "density_per_m2": 8.0
    },
    "engine": "planes/1",
-   "engine_params": "f8d810c0ebff0bb1dd6cbe1f07d6cecab43793698ab921ec2d08f90271c053f6",
+   "engine_params": "0a3d720e8d782db8efa4ba6e6da6e97197356ee2285afac567c0e3a57b4bf3cb",
    "building": {
     "parcel_id": "SYNTH-P1",
     "outline_id": "SYNTH-B1",
@@ -618,7 +618,7 @@
   },
   "quality": {
    "engine": "planes/1",
-   "engine_params": "f8d810c0ebff0bb1dd6cbe1f07d6cecab43793698ab921ec2d08f90271c053f6",
+   "engine_params": "0a3d720e8d782db8efa4ba6e6da6e97197356ee2285afac567c0e3a57b4bf3cb",
    "verdict": "ok",
    "fit_covered": 0.952,
    "fit_all": 0.949,

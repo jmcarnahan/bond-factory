@@ -45,11 +45,11 @@ class RoofFigures {
       EdgeType.levelChange: len(EdgeType.levelChange, e?.levelChangeFt),
       EdgeType.unspecified: len(EdgeType.unspecified, null),
     };
+    final lanterns = m.objects.where((o) => o.kind == ObjectKind.lantern);
+    final lanternSides = lanterns.fold(0.0, (a, o) => a + o.perimeterFt);
     // The upper roof's free edge at each step (sidewall + headwall) plus the perimeter of every lantern.
-    final exposed = e?.exposedEdgeFt ??
-        lengths[EdgeType.stepFlashing]! +
-            lengths[EdgeType.wallFlashing]! +
-            m.objects.where((o) => o.kind == ObjectKind.lantern).fold(0.0, (a, o) => a + o.perimeterFt);
+    final exposed =
+        e?.exposedEdgeFt ?? lengths[EdgeType.stepFlashing]! + lengths[EdgeType.wallFlashing]! + lanternSides;
     final eaveRake = e?.eaveRakeFt ??
         lengths[EdgeType.eave]! + lengths[EdgeType.rake]! + lengths[EdgeType.flatEdge]! + exposed;
     // "Ridge + hip" can never be smaller than "ridge".
@@ -72,8 +72,8 @@ class RoofFigures {
       chimneys: count(ObjectKind.chimney, e?.chimneyCount),
       lanterns: count(ObjectKind.lantern, e?.lanternCount),
       units: count(ObjectKind.unit, e?.unitCount),
-      lanternSidesFt: e?.lanternSidesFt ?? 0.0,
-      lanternHipsFt: e?.lanternHipsFt ?? 0.0,
+      lanternSidesFt: e?.lanternSidesFt ?? lanternSides,
+      lanternHipsFt: e?.lanternHipsFt ?? lanterns.fold(0.0, (a, o) => a + (o.hipsFt ?? 0.0)),
     );
   }
 
@@ -99,8 +99,8 @@ class RoofFigures {
   final double exposedEdgeFt, eaveRakeFt, ridgeHipFt;
   final int chimneys, lanterns, units;
 
-  /// The lantern perimeters (inside [exposedEdgeFt]), the estimate of the lanterns' own hips (in no ridge + hip) and the
-  /// part of the headwall that runs all round a raised roof (inside the headwall length). Zero when the roof has none.
+  /// The lantern perimeters (inside [exposedEdgeFt]) and the estimate of the lanterns' own hips (in no ridge + hip). Zero when
+  /// the roof has no lanterns.
   final double lanternSidesFt, lanternHipsFt;
 
   /// True when the roof has both pitched and flat roofing (only then are the two split on their own rows).

@@ -73,13 +73,15 @@ def wall_seen(fa: Facet, fb: Facet, p0: np.ndarray, p1: np.ndarray, q: np.ndarra
         return False
     d = p1 - p0
     ln = float(np.hypot(*d))
+    if ln < 1e-6:  # a point, not a line
+        return False
     g0, g1 = (zat(fa.plane, *pt) - zat(fb.plane, *pt) for pt in (p0, p1))  # the gap g = zA - zB at the ends: linear along the line
     grad = np.array(fa.plane[:2], float) - np.array(fb.plane[:2], float)  # its gradient
     n_a = into(fa, p0, p1)
     x, y = (fa, fb) if (g0 + g1) * float(grad @ n_a) < 0 else (fb, fa)  # x: the side where the gap falls towards zero
     n = n_a if x is fa else -n_a
     rate = abs(float(grad @ n))
-    if ln < 1e-6 or rate < 1e-9:
+    if rate < 1e-9:  # the gap does not change across the line: no crease to misplace
         return False
     rel = q[:, :2] - p0
     along, across = rel @ (d / ln), rel @ n

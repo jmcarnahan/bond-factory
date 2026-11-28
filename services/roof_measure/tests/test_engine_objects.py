@@ -238,13 +238,24 @@ def test_a_lantern_sized_box_on_a_low_slope_roof_is_a_unit_and_adds_no_exposed_e
     assert res.totals["lantern_count"] == 0 and res.totals["exposed_edge_ft"] == 0 and res.totals["unit_count"] == 1
 
 
+def test_rooftop_units_on_a_flat_commercial_roof_are_no_lanterns_and_leave_eave_rake_alone():
+    roof = flat()
+    x0, y0, x1, y1 = roof.roof_polygon().bounds
+    centres = [(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy) for fx, fy in ((0.3, 0.3), (0.5, 0.5), (0.7, 0.3), (0.3, 0.7), (0.7, 0.7))]
+    res, (objs, _) = _flat_with_boxes(centres, (2.0, 1.1), 0.55)
+    t = res.totals
+    assert len(objs) == 5 and all(o["kind"] == "unit" for o in objs)
+    assert t["unit_count"] == 5 and t["chimney_count"] == 0 and t["lantern_count"] == 0 and t["exposed_edge_ft"] == 0
+    assert t["eave_rake_ft"] == round(t["eave_ft"] + t["rake_ft"] + t["flat_edge_ft"], 2)  # the outer edge only
+
+
 def test_a_tall_narrow_box_and_a_low_wide_box_on_a_flat_roof_are_both_units_and_a_bare_flat_roof_has_none():
     roof = flat()
     x0, y0, x1, y1 = roof.roof_polygon().bounds
     tall, wide = (x0 + (x1 - x0) * 0.3, y0 + (y1 - y0) * 0.5), (x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.5)
     pts = simulate(roof, density=16, seed=2)
-    pts = add_box(pts, roof, tall, (0.9, 0.9), 1.5, density=16, seed=30)  # chimney-like on a pitched roof
-    pts = add_box(pts, roof, wide, (1.8, 1.3), 0.4, density=16, seed=31)  # lantern-like on a pitched roof
+    pts = add_box(pts, roof, tall, (0.9, 0.9), 1.5, density=16, seed=30)  # chimney-like on a flat roof
+    pts = add_box(pts, roof, wide, (1.8, 1.3), 0.4, density=16, seed=31)  # lantern-like on a flat roof
     res, gz = _measure(roof, pts)
     objs, _ = find_objects(pts, res.facets, res.outline, gz)
     assert [o["kind"] for o in objs] == ["unit", "unit"] and res.totals["unit_count"] == 2 and res.totals["chimney_count"] == 0

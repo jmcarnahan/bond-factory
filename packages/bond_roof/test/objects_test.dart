@@ -185,6 +185,18 @@ void main() {
       expect(textsOf(AreaDiagram.build(two)), containsAll(['Rooftop units']));
     });
 
+    test('without the lantern totals keys the sides and hips come from the lantern objects, never from zero', () {
+      final l = _withObjects([
+        {'id': 'o', 'kind': 'lantern', 'center': [20.0, 6.0], 'size_ft': [5.0, 3.0], 'hips_ft': 6.5},
+        {'id': 'p', 'kind': 'lantern', 'center': [10.0, 6.0], 'size_ft': [4.0, 4.0]},
+      ]);
+      final f = RoofFigures.of(l);
+      expect(f.lanternSidesFt, closeTo(l.objects[0].perimeterFt + l.objects[1].perimeterFt, 1e-9));
+      expect(f.lanternSidesFt, closeTo(16 + 16, 1e-6));
+      expect(f.lanternHipsFt, 6.5); // a lantern without an estimate adds nothing
+      expect(f.exposedEdgeFt, greaterThanOrEqualTo(f.lanternSidesFt));
+    });
+
     test('an unknown object is kept in the model, never drawn, never listed', () {
       final u = _withObjects([
         {'id': 'o', 'kind': 'unknown', 'center': [20.0, 6.0], 'size_ft': [3.0, 3.0]},

@@ -15,11 +15,19 @@ METHOD = "own-raster"  # kept from the reference so harness baselines and diffs 
 VERSION = "roof-engine 0.1 (port of own-raster 0.1 2026-11-22)"
 
 
+def rounded_ring(poly, digits: int) -> list[tuple[float, float]]:
+    """The exterior ring rounded to ``digits`` decimals, closed, with no two equal consecutive vertices (a segment shorter
+    than the rounding is one point); a ring of fewer than three distinct points is returned as rounded."""
+    pts = [(round(x, digits), round(y, digits)) for x, y in poly.exterior.coords[:-1]]
+    out = [pt for i, pt in enumerate(pts) if pt != pts[i - 1]]  # i = 0 compares with the last: the closing repeat
+    out = out if len(out) >= 3 else pts
+    return [*out, out[0]]
+
+
 def _ring(poly) -> list[list[float]]:
     """The exterior ring rounded to the millimetre; rounding can fold a sub-millimetre pinch into a self-intersection,
     which ``valid_polygon`` removes (the area is unchanged)."""
-    rounded = Polygon([(round(x, 3), round(y, 3)) for x, y in poly.exterior.coords])
-    g = valid_polygon(rounded)
+    g = valid_polygon(Polygon(rounded_ring(poly, 3)))
     return [[x, y] for x, y in g.exterior.coords]
 
 
