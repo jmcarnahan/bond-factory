@@ -234,6 +234,7 @@ class EngineParams:
     sliver_area_m2: float = 1.5  # m2: facets smaller than this are slivers
     sliver_thin_area_m2: float = 4.0  # m2: ... or smaller than this and thinner than ...
     sliver_width_m: float = 0.45  # m
+    same_plane_join_m: float = 0.5  # m: two pieces of one plane are one facet only when they share this much edge (a touch at a point is two faces)
     small_facet_m2: float = 12.0  # m2: facets below this may merge into a neighbour
     off_plane_facet_mad_m: float = 0.35  # m: a small facet whose returns (all of them, assigned or not) have a median residual over its plane above this is not a roof plane: the neighbour with the longest shared boundary takes it (tree crown, clutter). EVIDENCE: 3 of 237 small facets of the tuning houses lie between 0.25 and 0.5; a real small hip end 0.16, a tree facet 0.75
     small_merge_rms_m: float = 0.045  # m: ... when the neighbour's rms rises by less than this

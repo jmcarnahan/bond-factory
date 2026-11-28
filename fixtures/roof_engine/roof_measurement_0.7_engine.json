@@ -35,7 +35,7 @@
     "density_per_m2": 8.0
    },
    "engine": "planes/1",
-   "engine_params": "1125a78f7dbb6ddba89b248e51a9941a8a5f24fc7f3158213a5f86c689a1902a",
+   "engine_params": "195db055973c08376903cec268e569e8d4b6a54ca48349492487ace42cd4e274",
    "building": {
     "parcel_id": "SYNTH-P1",
     "outline_id": "SYNTH-B1",
@@ -52,27 +52,27 @@
     "form": "shed",
     "polygon": [
      [
-      41.05971,
-      25.16718
+      41.05983,
+      25.16684
      ],
      [
       -0.87799,
-      25.16718
+      25.16684
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ]
     ],
     "pitch_rise": 6.04438,
     "ridge_azimuth_deg": null,
     "gable_edges": [],
-    "plan_area_sqft": 551.52699,
-    "eave_height_ft": 9.23542,
+    "plan_area_sqft": 551.46584,
+    "eave_height_ft": 9.23559,
     "aspect_deg": 0.00786
    },
    {
@@ -80,27 +80,27 @@
     "form": "shed",
     "polygon": [
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ]
     ],
     "pitch_rise": 6.01152,
     "ridge_azimuth_deg": null,
     "gable_edges": [],
-    "plan_area_sqft": 515.20919,
-    "eave_height_ft": 9.62826,
+    "plan_area_sqft": 514.93543,
+    "eave_height_ft": 9.65267,
     "aspect_deg": 179.92846
    },
    {
@@ -109,25 +109,25 @@
     "polygon": [
      [
       -0.87799,
-      -17.09646
+      -17.09664
      ],
      [
-      41.05971,
-      -17.09646
+      41.05983,
+      -17.09664
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ]
     ],
     "pitch_rise": 0.0,
     "ridge_azimuth_deg": null,
     "gable_edges": [],
-    "plan_area_sqft": 705.70348,
+    "plan_area_sqft": 706.03705,
     "eave_height_ft": 11.80358
    }
   ],
@@ -138,26 +138,26 @@
     "kind": "sloped",
     "polygon": [
      [
-      41.05971,
-      25.16718
+      41.05983,
+      25.16684
      ],
      [
       -0.87799,
-      25.16718
+      25.16684
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ]
     ],
     "pitch_rise": 6.04438,
     "aspect_deg": 0.00786,
-    "plan_area_sqft": 551.52699,
-    "area_sqft": 617.54081,
+    "plan_area_sqft": 551.46584,
+    "area_sqft": 617.47235,
     "roof_type": "pitched",
     "pitch_fit": 6.01,
     "pitch_sigma": 0.02,
@@ -177,33 +177,33 @@
     "kind": "sloped",
     "polygon": [
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ]
     ],
     "pitch_rise": 6.01152,
     "aspect_deg": 179.92846,
-    "plan_area_sqft": 515.20919,
-    "area_sqft": 576.24268,
+    "plan_area_sqft": 514.93543,
+    "area_sqft": 575.93649,
     "roof_type": "pitched",
     "pitch_fit": 5.99,
     "pitch_sigma": 0.02,
     "borderline": false,
-    "supported_pct": 100.0,
-    "points": 378,
-    "rms_ft": 0.44,
+    "supported_pct": 99.9,
+    "points": 379,
+    "rms_ft": 0.451,
     "plane_eq": [
      -0.00063,
      0.50096,
@@ -217,31 +217,31 @@
     "polygon": [
      [
       -0.87799,
-      -17.09646
+      -17.09664
      ],
      [
-      41.05971,
-      -17.09646
+      41.05983,
+      -17.09664
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ]
     ],
     "pitch_rise": 0.0,
     "aspect_deg": null,
-    "plan_area_sqft": 705.70348,
-    "area_sqft": 705.70348,
+    "plan_area_sqft": 706.03705,
+    "area_sqft": 706.03705,
     "roof_type": "flat",
     "pitch_fit": 0.01,
     "pitch_sigma": 0.01,
     "borderline": false,
     "supported_pct": 99.3,
-    "points": 500,
+    "points": 499,
     "rms_ft": 0.091,
     "plane_eq": [
      0.00049,
@@ -256,15 +256,15 @@
     "type": "ridge",
     "points": [
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ]
     ],
-    "length_ft": 41.93771,
+    "length_ft": 41.93783,
     "facets": [
      "f1",
      "f2"
@@ -276,14 +276,14 @@
     "points": [
      [
       -0.87799,
-      12.00787
+      12.00739
      ],
      [
       -0.87799,
-      25.16718
+      25.16684
      ]
     ],
-    "length_ft": 14.73438,
+    "length_ft": 14.73454,
     "facets": [
      "f1"
     ]
@@ -293,15 +293,15 @@
     "type": "rake",
     "points": [
      [
-      41.05971,
-      25.16718
+      41.05983,
+      25.16684
      ],
      [
-      41.05971,
-      12.03084
+      41.05983,
+      12.03364
      ]
     ],
-    "length_ft": 14.70866,
+    "length_ft": 14.70515,
     "facets": [
      "f1"
     ]
@@ -312,14 +312,14 @@
     "points": [
      [
       -0.87799,
-      25.16718
+      25.16684
      ],
      [
-      41.05971,
-      25.16718
+      41.05983,
+      25.16684
      ]
     ],
-    "length_ft": 41.9377,
+    "length_ft": 41.93782,
     "facets": [
      "f1"
     ]
@@ -329,15 +329,15 @@
     "type": "step_flashing",
     "points": [
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ]
     ],
-    "length_ft": 41.93877,
+    "length_ft": 41.93834,
     "facets": [
      "f2",
      "f3"
@@ -351,14 +351,14 @@
     "points": [
      [
       -0.87799,
-      -0.1378
+      -0.17109
      ],
      [
       -0.87799,
-      12.00131
+      12.00083
      ]
     ],
-    "length_ft": 13.57715,
+    "length_ft": 13.61385,
     "facets": [
      "f2"
     ]
@@ -368,15 +368,15 @@
     "type": "rake",
     "points": [
      [
-      41.05971,
-      12.02428
+      41.05983,
+      12.02708
      ],
      [
-      41.05971,
-      -0.3937
+      41.05983,
+      -0.34497
      ]
     ],
-    "length_ft": 13.88905,
+    "length_ft": 13.83768,
     "facets": [
      "f2"
     ]
@@ -386,15 +386,15 @@
     "type": "flat_edge",
     "points": [
      [
-      41.05971,
-      -0.40026
+      41.05983,
+      -0.35153
      ],
      [
-      41.05971,
-      -17.09646
+      41.05983,
+      -17.09664
      ]
     ],
-    "length_ft": 16.69619,
+    "length_ft": 16.74511,
     "facets": [
      "f3"
     ]
@@ -404,15 +404,15 @@
     "type": "flat_edge",
     "points": [
      [
-      41.05971,
-      -17.09646
+      41.05983,
+      -17.09664
      ],
      [
       -0.87799,
-      -17.09646
+      -17.09664
      ]
     ],
-    "length_ft": 41.93771,
+    "length_ft": 41.93783,
     "facets": [
      "f3"
     ]
@@ -423,14 +423,14 @@
     "points": [
      [
       -0.87799,
-      -17.09646
+      -17.09664
      ],
      [
       -0.87799,
-      -0.14436
+      -0.17765
      ]
     ],
-    "length_ft": 16.95209,
+    "length_ft": 16.91899,
     "facets": [
      "f3"
     ]
@@ -552,17 +552,17 @@
    }
   ],
   "totals": {
-   "area_sqft": 1899.5,
-   "squares": 18.995,
-   "roofing_pitched_sqft": 1193.8,
-   "roofing_flat_sqft": 705.7,
+   "area_sqft": 1899.4,
+   "squares": 18.994,
+   "roofing_pitched_sqft": 1193.4,
+   "roofing_flat_sqft": 706.0,
    "planes_pitch_weighted": 6.03,
    "plane_count": 3,
    "eave_ft": 41.94,
-   "rake_ft": 56.91,
-   "flat_edge_ft": 75.59,
+   "rake_ft": 56.89,
+   "flat_edge_ft": 75.6,
    "exposed_edge_ft": 61.44,
-   "eave_rake_ft": 235.88,
+   "eave_rake_ft": 235.87,
    "ridge_ft": 41.94,
    "hip_ft": 0.0,
    "valley_ft": 0.0,
@@ -580,7 +580,7 @@
    "low_slope_confirm_sqft": 0,
    "lengths_ft": {
     "eave": 41.94,
-    "rake": 56.91,
+    "rake": 56.89,
     "ridge": 41.94,
     "hip": 0.0,
     "valley": 0.0,
@@ -589,14 +589,14 @@
     "parapet": 0,
     "transition": 0.0,
     "unspecified": 0,
-    "flat_edge": 75.59,
+    "flat_edge": 75.6,
     "level_change": 0.0
    },
-   "total_area_sqft": 1899.5,
-   "pitched_area_sqft": 1193.8,
-   "flat_area_sqft": 705.7,
+   "total_area_sqft": 1899.4,
+   "pitched_area_sqft": 1193.4,
+   "flat_area_sqft": 706.0,
    "predominant_pitch_rise": 6.0,
-   "predominant_pitch_area_sqft": 1193.8,
+   "predominant_pitch_area_sqft": 1193.4,
    "note": "Every total is the sum of the facets, edges and objects of this model; the envelope's totals repeat them."
   },
   "confidence": {
@@ -618,19 +618,19 @@
   },
   "quality": {
    "engine": "planes/1",
-   "engine_params": "1125a78f7dbb6ddba89b248e51a9941a8a5f24fc7f3158213a5f86c689a1902a",
+   "engine_params": "195db055973c08376903cec268e569e8d4b6a54ca48349492487ace42cd4e274",
    "verdict": "ok",
    "fit_covered": 0.952,
-   "fit_all": 0.95,
+   "fit_all": 0.949,
    "fit_clear": 0.991,
-   "tree_cover_pct": 4.2,
+   "tree_cover_pct": 4.3,
    "coverage": 0.997,
    "supported_pct": 99.4,
    "density_pts_m2": 7.9,
    "parcel_match": "exact",
    "outline_source": "lacounty_lariac_2020",
    "outline_shift": 0.001,
-   "flat_share": 0.37152,
+   "flat_share": 0.3717,
    "plane_mismatch_pct": 4.8,
    "outline_covered_pct": 100.0,
    "model_uncovered_pct": 0.3,
@@ -645,26 +645,26 @@
     "id": "f1",
     "polygon": [
      [
-      41.05971,
-      25.16718
+      41.05983,
+      25.16684
      ],
      [
       -0.87799,
-      25.16718
+      25.16684
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ]
     ],
     "pitch_rise": 6.04,
     "aspect_deg": 0.00786,
-    "plan_area_sqft": 551.52699,
-    "surface_area_sqft": 617.54081,
+    "plan_area_sqft": 551.46584,
+    "surface_area_sqft": 617.47235,
     "height_ft": 12.55,
     "rms_ft": 0.517,
     "filled_pct": 0.0,
@@ -679,28 +679,28 @@
     "id": "f2",
     "polygon": [
      [
-      41.05971,
-      12.02756
+      41.05983,
+      12.03036
      ],
      [
       -0.87799,
-      12.00459
+      12.00411
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ]
     ],
     "pitch_rise": 6.01,
     "aspect_deg": 179.92846,
-    "plan_area_sqft": 515.20919,
-    "surface_area_sqft": 576.24268,
+    "plan_area_sqft": 514.93543,
+    "surface_area_sqft": 575.93649,
     "height_ft": 12.78,
-    "rms_ft": 0.44,
+    "rms_ft": 0.451,
     "filled_pct": 0.0,
     "plane_eq": [
      -0.00063,
@@ -714,25 +714,25 @@
     "polygon": [
      [
       -0.87799,
-      -17.09646
+      -17.09664
      ],
      [
-      41.05971,
-      -17.09646
+      41.05983,
+      -17.09664
      ],
      [
-      41.05971,
-      -0.39698
+      41.05983,
+      -0.34825
      ],
      [
       -0.87799,
-      -0.14108
+      -0.17437
      ]
     ],
     "pitch_rise": 0.01,
     "aspect_deg": null,
-    "plan_area_sqft": 705.70348,
-    "surface_area_sqft": 705.70348,
+    "plan_area_sqft": 706.03705,
+    "surface_area_sqft": 706.03705,
     "height_ft": 11.81,
     "rms_ft": 0.091,
     "filled_pct": 0.0,
@@ -746,17 +746,17 @@
   ]
  },
  "totals": {
-  "area_sqft": 1899.5,
-  "squares": 18.995,
-  "roofing_pitched_sqft": 1193.8,
-  "roofing_flat_sqft": 705.7,
+  "area_sqft": 1899.4,
+  "squares": 18.994,
+  "roofing_pitched_sqft": 1193.4,
+  "roofing_flat_sqft": 706.0,
   "planes_pitch_weighted": 6.03,
   "plane_count": 3,
   "eave_ft": 41.94,
-  "rake_ft": 56.91,
-  "flat_edge_ft": 75.59,
+  "rake_ft": 56.89,
+  "flat_edge_ft": 75.6,
   "exposed_edge_ft": 61.44,
-  "eave_rake_ft": 235.88,
+  "eave_rake_ft": 235.87,
   "ridge_ft": 41.94,
   "hip_ft": 0.0,
   "valley_ft": 0.0,

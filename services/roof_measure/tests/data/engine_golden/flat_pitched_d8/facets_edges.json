@@ -45,7 +45,7 @@
    "pitch_rise": 5.99,
    "aspect_deg": 180.0,
    "roof_type": "pitched",
-   "area_sqft": 561.8,
+   "area_sqft": 561.7,
    "points": 371,
    "polygon": [
     [
@@ -80,7 +80,7 @@
    "pitch_rise": 0.01,
    "aspect_deg": 203.3,
    "roof_type": "flat",
-   "area_sqft": 717.1,
+   "area_sqft": 717.2,
    "points": 530,
    "polygon": [
     [
@@ -285,8 +285,8 @@
   "planes_pitch_weighted": 6.0,
   "eave_rake_ft": 174.26,
   "ridge_hip_ft": 41.91,
-  "roofing_pitched_sqft": 1178.7,
-  "roofing_flat_sqft": 717.1
+  "roofing_pitched_sqft": 1178.6,
+  "roofing_flat_sqft": 717.2
  },
  "verdict": "ok"
 }

@@ -108,3 +108,69 @@ def test_labels_deep_inside_the_outline_do_not_depend_on_where_the_outline_edge_
         assert org2 == org  # the lattice is the points', not the outline's
         assert moved.shape == base.shape
         assert np.mean(moved[deep] != base[deep]) <= 0.005, d  # the data cost reaches 1.2 m: only the edge cells may differ
+
+
+# ---- small-facet merges are decided by the planes' own returns, not by clutter inside a neighbour (stable-canopy)
+# Unit geometry (written before any run): plane A = 0.5 x and plane B = 6 - 0.5 x meet along x = 6; returns on a regular
+# 0.35 m grid, noise free. The facet under test is A's at x 3..6, y 0..3 (9 m2, under the 12 m2 limit): a real face of
+# its own (its returns are on A, 0 to 3 m off B), meeting B on the crease along x = 6 (3 m) and B's other piece off the
+# crease along y = 3 (3 m), so its crease share is 0.5 and the keep rule does not hold it. Clutter: returns 9 m high
+# (plane C, z = 9) inside B's big facet, 6 to 8 m off B: a crown over B whose top a far plane took.
+_A, _B, _C = np.array([0.5, 0.0, 0.0]), np.array([-0.5, 0.0, 6.0]), np.array([0.0, 0.0, 9.0])
+
+
+def _grid_pts(x0, x1, y0, y1, plane, lab):
+    xs, ys = np.meshgrid(np.arange(x0 + 0.175, x1, 0.35), np.arange(y0 + 0.175, y1, 0.35))
+    x, y = xs.ravel(), ys.ravel()
+    return np.c_[x, y, plane[0] * x + plane[1] * y + plane[2]], np.full(x.size, lab)
+
+
+def _merge_case(n_clutter: int, small_on: np.ndarray, small_lab: int):
+    from shapely.geometry import box
+
+    from roof_measure.engine.cleanup import merge_small_facets
+
+    parts = [_grid_pts(3.0, 6.0, 0.0, 3.0, small_on, small_lab), _grid_pts(6.0, 12.0, 0.0, 9.0, _B, 1),
+             _grid_pts(3.0, 6.0, 3.0, 9.0, _B, 1)]
+    q, qlab = np.vstack([p[0] for p in parts]), np.concatenate([p[1] for p in parts])
+    rng = np.random.default_rng(0)
+    clutter = np.c_[rng.uniform(8.0, 10.0, n_clutter), rng.uniform(4.0, 6.0, n_clutter), np.full(n_clutter, 9.0)]
+    q, qlab = np.vstack([q, clutter]), np.concatenate([qlab, np.full(n_clutter, 2)])
+    items = [[0, box(3.0, 0.0, 6.0, 3.0)], [1, box(6.0, 0.0, 12.0, 9.0)], [1, box(3.0, 3.0, 6.0, 9.0)]]
+    return merge_small_facets(items, [_A, _B, _C], q, qlab, Ctx(DEFAULT, None))
+
+
+@pytest.mark.parametrize("n_clutter", [0, 10, 40])
+def test_a_small_face_of_its_own_stays_whatever_clutter_its_neighbour_holds(n_clutter):
+    """Its returns are 0 to 3 m off B (rms 1.7 m): absorbing them raises B's own rms far over 0.045 m, with or without
+    clutter in B's polygon (before: 40 clutter returns made B's rms 2.2 m, so adding A's returns LOWERED it: merged)."""
+    items, n = _merge_case(n_clutter, _A, 0)
+    assert n == 0 and sorted(lab for lab, _ in items) == [0, 1, 1]
+
+
+@pytest.mark.parametrize("n_clutter", [0, 40])
+def test_a_small_piece_whose_returns_lie_on_the_neighbour_still_merges(n_clutter):
+    """The piece drawn as A but its returns on B (and B's): B's rms does not rise at all, so it merges, clutter or not."""
+    items, n = _merge_case(n_clutter, _B, 1)
+    assert n == 1 and sorted(lab for lab, _ in items) == [1, 1]
+
+
+# ---- two pieces of one plane are one facet only when they share an edge (stable-canopy)
+# A valley pair that meets the ridge at one point cuts a slope into two faces that touch at that point only. Whether the
+# raster's cells there touch (one facet) or not (two) was decided by a cell at the junction, i.e. by the outline's
+# position: on an accuracy house 6 or 7 facets under a 0.1 m nudge. Geometry: 3 m squares, written before any run.
+@pytest.mark.parametrize(("second", "expected"), [
+    ((3.0, 3.0, 6.0, 6.0), 2),  # touch at the corner point (3, 3) only: two faces
+    ((3.01, 3.01, 6.0, 6.0), 2),  # 1.4 cm apart at the corner: two faces (as before)
+    ((3.0, 0.0, 6.0, 3.0), 1),  # share the 3 m edge x = 3: one facet
+    ((3.0, 2.4, 6.0, 5.4), 1),  # share 0.6 m of edge (more than the 0.5 m a join needs): one facet
+])
+def test_pieces_of_one_plane_join_only_along_an_edge(second, expected):
+    from shapely.geometry import box
+
+    from roof_measure.engine.cleanup import clean_facets
+
+    items = [[0, box(0.0, 0.0, 3.0, 3.0)], [0, box(*second)]]
+    out = clean_facets(items, box(-1.0, -1.0, 7.0, 7.0), Ctx(DEFAULT, None))
+    assert len(out) == expected
+    assert abs(sum(p.area for _, p in out) - 9.0 - box(*second).area) < 1e-3
