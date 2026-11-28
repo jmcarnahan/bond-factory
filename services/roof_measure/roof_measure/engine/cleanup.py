@@ -69,13 +69,17 @@ def _absorb_slivers(out: list, p: EngineParams, ctx: Ctx) -> None:
 
 
 def _reunite_same_label(out: list, ctx: Ctx) -> None:
+    """Pieces of one plane that share at least ``same_plane_join_m`` of edge become one facet. Two that touch at a point
+    (a slope cut by two valleys meeting at the ridge) stay two faces: whether the cells at that point touched was a coin
+    toss of the outline's position."""
     changed = True
     while changed:
         ctx.check()
         changed = False
         for i in range(len(out)):
             for j in range(i + 1, len(out)):
-                if out[i][0] == out[j][0] and out[i][1].buffer(0.03).intersects(out[j][1]):
+                if out[i][0] == out[j][0] and out[i][1].buffer(0.03).intersects(out[j][1]) and \
+                        out[i][1].boundary.intersection(out[j][1].buffer(0.03)).length >= ctx.p.same_plane_join_m:
                     u = unary_union([out[i][1].buffer(0.005), out[j][1].buffer(0.005)]).buffer(-0.005)
                     if u.geom_type == "Polygon":
                         out[i][1] = _exact(u)
@@ -103,7 +107,7 @@ def repair_items(items: list) -> list:
 
 
 def clean_facets(items: list, outline: Polygon, ctx: Ctx) -> list:
-    """Clip to the outline, merge slivers, re-unite touching pieces of one plane."""
+    """Clip to the outline, merge slivers, re-unite pieces of one plane that share an edge."""
     out = _clip(items, outline)
     _absorb_slivers(out, ctx.p, ctx)
     _reunite_same_label(out, ctx)
@@ -139,8 +143,11 @@ def _keeps_small(i: int, items: list, planes: list, q: np.ndarray, inside: np.nd
                 and _crease_share(i, items, planes, p) >= p.s4_crease_share)
 
 
-def _best_neighbour(i: int, items: list, planes: list, q: np.ndarray, inside: np.ndarray, p: EngineParams):
-    """The neighbour whose rms rises least (and below ``small_merge_rms_m``) when it absorbs facet i's points."""
+def _best_neighbour(i: int, items: list, planes: list, q: np.ndarray, qlab: np.ndarray, inside: np.ndarray,
+                    p: EngineParams):
+    """The neighbour whose rms rises least (and below ``small_merge_rms_m``) when it absorbs facet i's points. A
+    neighbour's rms is that of its own plane's inliers inside it: clutter inside its polygon (a crown return on another
+    plane's extension) is not its fit, and made the rise a coin toss."""
     label, pg = items[i]
     best = None
     for j, (l2, p2) in enumerate(items):
@@ -149,7 +156,7 @@ def _best_neighbour(i: int, items: list, planes: list, q: np.ndarray, inside: np
         shared = pg.buffer(0.05).intersection(p2.boundary).length
         if shared < 0.5:
             continue
-        mj = shapely.contains_xy(p2, q[:, 0], q[:, 1])
+        mj = shapely.contains_xy(p2, q[:, 0], q[:, 1]) & (qlab == l2)
         rj = pres(planes[l2], q[mj]) if mj.sum() else np.zeros(1)
         ri = pres(planes[l2], q[inside]) if inside.sum() else np.zeros(0)
         rms0 = float(np.sqrt((rj ** 2).mean()))
@@ -169,8 +176,9 @@ def _longest_neighbour(i: int, items: list) -> int | None:
     return None if not shared else max(shared)[1]
 
 
-def merge_small_facets(items: list, planes: list, q: np.ndarray, ctx: Ctx) -> tuple[list, int]:
-    """A facet under ``small_facet_m2`` merges into the neighbour whose residual rms rises least."""
+def merge_small_facets(items: list, planes: list, q: np.ndarray, qlab: np.ndarray, ctx: Ctx) -> tuple[list, int]:
+    """A facet under ``small_facet_m2`` merges into the neighbour whose residual rms rises least (``q``, ``qlab``: the
+    inliers and their planes)."""
     p = ctx.p
     items = [list(x) for x in items]
     merged = 0
@@ -184,7 +192,7 @@ def merge_small_facets(items: list, planes: list, q: np.ndarray, ctx: Ctx) -> tu
             inside = shapely.contains_xy(pg, q[:, 0], q[:, 1])
             if _keeps_small(i, items, planes, q, inside, p):
                 continue
-            best = _best_neighbour(i, items, planes, q, inside, p)
+            best = _best_neighbour(i, items, planes, q, qlab, inside, p)
             j = None if best is None else best[1]
             if j is None and inside.sum() < p.plane_min_pts:  # too few returns to be a plane of its own: the longest shared boundary takes it
                 j = _longest_neighbour(i, items)

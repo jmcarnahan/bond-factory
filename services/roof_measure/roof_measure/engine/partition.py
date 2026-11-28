@@ -58,7 +58,7 @@ def _attempt(outline: Polygon, q: np.ndarray, qlab: np.ndarray, planes: list, th
     lab, origin = label_raster(outline, q, qlab2, pl2, h, beta, ctx)
     lab = absorb_labels(lab, origin, pl2, q, qlab2, diag, ctx)
     out = clean_facets(vectorise(lab, origin, pl2, ctx), outline, ctx)
-    out, n_small = merge_small_facets(out, pl2, q, ctx)
+    out, n_small = merge_small_facets(out, pl2, q, qlab2, ctx)
     out, n_cop = merge_coplanar_facets(out, pl2, ctx)
     out, n_flat = merge_flat_fitting(out, pl2, q, ctx) if p.flat_merge_fitting else (out, 0)
     diag["flat_merged"] = n_flat
