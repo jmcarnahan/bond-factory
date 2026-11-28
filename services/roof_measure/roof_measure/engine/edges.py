@@ -39,7 +39,7 @@ from .ends import adopt_end_pieces, resolve_steps
 from .errors import Ctx
 from .params import EngineParams
 from .plane_math import zat
-from .steps import step_type
+from .steps import gap_zero_m, step_type, wall_seen
 from .types import Edge, Facet
 
 M2F = 1 / 0.3048
@@ -238,6 +238,19 @@ def _refine_step(t: str, facets: list[Facet], fs: tuple, p0: np.ndarray, p1: np.
     return t
 
 
+def _displaced_crease(fa: Facet, fb: Facet, p0: np.ndarray, p1: np.ndarray, q: np.ndarray | None, p: EngineParams) -> str | None:
+    """The crease a step line between two PITCHED facets really is, else None. Two planes that form a ridge, hip or valley across
+    the line and meet on it or within ``step_gap_zero_m`` of its ends are one roof folded: the partition drew their crease in
+    the wrong place (under a tree crown), so their gap grows from zero along the line. It is that crease unless the returns
+    between the line and where the planes meet show a wall (``steps.wall_seen``): a real wall can rise from where two roofs meet."""
+    if fa.roof_type != "pitched" or fb.roof_type != "pitched":
+        return None
+    c = _crease(fa, fb, p0, p1, p)
+    if c == "transition" or gap_zero_m(fa, fb, p0, p1) > p.step_gap_zero_m or wall_seen(fa, fb, p0, p1, q, p):
+        return None
+    return c
+
+
 def _is_stub(p0: np.ndarray, p1: np.ndarray, jm: float, p: EngineParams) -> bool:
     """A step or flat seam too short (or short and low) to be a real line: clutter."""
     plan_m = float(np.hypot(*(p1 - p0)))
@@ -271,6 +284,8 @@ def build_edges(facets: list[Facet], q: np.ndarray | None, ctx: Ctx, absorbed: l
             jm = resolved[k][1] if t == "level_change" else jm  # the end of a step is as high as the step
         z0, z1 = _end_heights(t, facets, fs, p0, p1)  # (heights of the typer's first answer: kept as they were before 0.5.1)
         t = _refine_step(t, facets, fs, p0, p1, q)
+        if t == "level_change" and len(fs) == 2 and (c := _displaced_crease(facets[fs[0]], facets[fs[1]], p0, p1, q, p)):
+            t, (z0, z1) = c, _end_heights(c, facets, fs, p0, p1)
         upper = None
         if t == "level_change" and len(fs) == 2:  # a step: sidewall, headwall or (two low-slope facets) a level change
             t, upper = step_type(facets[fs[0]], facets[fs[1]], p0, p1, p)

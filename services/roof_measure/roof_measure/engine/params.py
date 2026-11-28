@@ -302,6 +302,7 @@ class EngineParams:
     end_touch_m: float = 0.15  # m: a boundary piece with no line of its own that touches a line of the same two facets this closely takes its type
     step_along_deg: float = 30.0  # deg: a step line within this of the lower facet's fall line is sidewall (step) flashing
     step_up_cos: float = 0.3  # a step line across the lower slope with the upper roof up-slope of it (cos over this) is headwall flashing
+    step_gap_zero_m: float = 1.0  # m: a step between two planes that crease across it and meet within this of it is a misplaced crease (edges._displaced_crease)
     # ---- outputs
     fit_tol_m: float = 0.15  # m: a point fits its facet's plane within this (fit_all / fit_covered)
     # ---- objects standing on the roof (engine.objects.find_objects): chimneys, flues, lanterns; never trees
