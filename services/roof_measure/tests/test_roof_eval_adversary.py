@@ -181,7 +181,7 @@ def test_no_gates_exits_3_unless_asked(root, tmp_path, monkeypatch, capsys):
 def test_gate_files_encode_the_plan_and_heldout_differs_only_in_on_insufficient():
     tuning = json.loads((GATES / "tuning.json").read_text())
     held = json.loads((GATES / "heldout.json").read_text())
-    assert len(tuning["gates"]) == 23 and not (GATES.parent / "gates.example.json").exists()
+    assert len(tuning["gates"]) == 21 and not any(g["name"][:2] in ("2c", "2d") for g in tuning["gates"]) and not (GATES.parent / "gates.example.json").exists()
     strip = lambda spec: [{k: v for k, v in g.items() if k != "on_insufficient"} for g in spec["gates"]]
     assert strip(tuning) == strip(held) and tuning["compare"] == held["compare"]
     assert [g.get("on_insufficient") for g in tuning["gates"] if "on_insufficient" in g] == []  # too few houses fails everywhere

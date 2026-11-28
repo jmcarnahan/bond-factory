@@ -1,0 +1,6 @@
+complex_hip_d16
+complex_hip_d8
+dutch_gable_d8_rot17
+dutch_gable_d8_rot45
+gable_d8_banded
+l_shape_d8_trees
