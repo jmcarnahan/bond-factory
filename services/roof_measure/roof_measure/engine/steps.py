@@ -17,7 +17,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from .edge_measure import into
+from .edge_measure import SIDE_FAR_M, SIDE_NEAR_M, into
 from .params import EngineParams
 from .plane_math import zat
 from .types import Facet
@@ -47,3 +47,47 @@ def step_type(fa: Facet, fb: Facet, p0: np.ndarray, p1: np.ndarray, p: EnginePar
     low, up = lower_upper(fa, fb, p0, p1)
     line = (p1 - p0) / max(float(np.hypot(*(p1 - p0))), 1e-12)
     return step_name(low.plane, low.roof_type == "flat", up.roof_type == "flat", line, -into(low, p0, p1), p), up.id
+
+
+def gap_zero_m(fa: Facet, fb: Facet, p0: np.ndarray, p1: np.ndarray) -> float:
+    """Plan distance (m) from the line p0-p1 to the point of its line where the two facets' planes meet: 0 when their gap changes
+    sign along it, ``inf`` when the gap is the same all along (parallel planes, or a level line of both). The gap of two planes
+    is linear along a line, so its two end values say it all."""
+    g0, g1 = (zat(fa.plane, *pt) - zat(fb.plane, *pt) for pt in (p0, p1))
+    if g0 * g1 <= 0:
+        return 0.0
+    ln = float(np.hypot(*(p1 - p0)))
+    slope = (g1 - g0) / max(ln, 1e-12)
+    if abs(slope) < 1e-9:
+        return math.inf
+    return min(abs(g0), abs(g1)) / abs(slope)
+
+
+def wall_seen(fa: Facet, fb: Facet, p0: np.ndarray, p1: np.ndarray, q: np.ndarray | None, p: EngineParams) -> bool:
+    """Do the returns say there is a wall at the step line p0-p1, rather than a crease of the two planes drawn in the wrong place?
+    If the line were a misplaced crease, the true crease (where the planes meet) would lie on one side of it, and on that side,
+    between the line and the true crease, the roof would be the OTHER facet's plane carried on. So look exactly there (from
+    ``SIDE_NEAR_M`` out to the meeting line, at most ``SIDE_FAR_M``, inside the line's span): a wall is seen when the returns on
+    that side's own plane (within ``fit_tol_m``, nearer it than the other) outnumber those on the other plane. None there: not seen."""
+    if q is None or len(q) == 0:
+        return False
+    d = p1 - p0
+    ln = float(np.hypot(*d))
+    g0, g1 = (zat(fa.plane, *pt) - zat(fb.plane, *pt) for pt in (p0, p1))  # the gap g = zA - zB at the ends: linear along the line
+    grad = np.array(fa.plane[:2], float) - np.array(fb.plane[:2], float)  # its gradient
+    n_a = into(fa, p0, p1)
+    x, y = (fa, fb) if (g0 + g1) * float(grad @ n_a) < 0 else (fb, fa)  # x: the side where the gap falls towards zero
+    n = n_a if x is fa else -n_a
+    rate = abs(float(grad @ n))
+    if ln < 1e-6 or rate < 1e-9:
+        return False
+    rel = q[:, :2] - p0
+    along, across = rel @ (d / ln), rel @ n
+    m = (along >= 0) & (along <= ln) & (across >= SIDE_NEAR_M)
+    gap_line = np.abs(g0 + (g1 - g0) * along / ln)  # the gap on the line at each return's station
+    m &= across <= np.minimum(SIDE_FAR_M, gap_line / rate)
+    dx = np.abs(q[m, 2] - zat(x.plane, q[m, 0], q[m, 1]))
+    dy = np.abs(q[m, 2] - zat(y.plane, q[m, 0], q[m, 1]))
+    on_x = int(((dx <= p.fit_tol_m) & (dx < dy)).sum())
+    on_y = int(((dy <= p.fit_tol_m) & (dy <= dx)).sum())
+    return on_x > on_y
