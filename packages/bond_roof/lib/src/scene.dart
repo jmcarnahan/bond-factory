@@ -52,6 +52,17 @@ class SceneRegion {
   final List<Pt> pts;
 }
 
+/// The tag of one facet in the area diagram (see `planeTags`): the circle at [at] with radius [radius], in scene pixels, and
+/// its number [text] drawn on it. [withLabel] is true when the facet's own label (pitch and area) sits to the right of it
+/// on the same line, false when only the tag fits. Both are real primitives of the scene.
+class SceneTag {
+  const SceneTag({required this.facetId, required this.text, required this.at, required this.radius, this.withLabel = true});
+  final String facetId, text;
+  final Pt at;
+  final double radius;
+  final bool withLabel;
+}
+
 class Scene {
   const Scene({
     required this.width,
@@ -62,6 +73,7 @@ class Scene {
     this.placedLabels = 0,
     this.title = '',
     this.regions = const [],
+    this.tags = const [],
   });
   final double width, height;
   final int background;
@@ -76,6 +88,9 @@ class Scene {
 
   /// One outline per facet, in scene pixels (empty for the summary page).
   final List<SceneRegion> regions;
+
+  /// The plane tags that were placed (area diagram built with `planeTags`; empty otherwise).
+  final List<SceneTag> tags;
 
   /// The id of the facet whose outline contains [p] (scene pixels), or null. The topmost (last
   /// listed) facet wins where outlines touch.

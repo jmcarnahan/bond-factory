@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `RoofReport.pages` and `RoofReportStrip` take `planeTags`, `highlightFacets` and `areaSummary` (the `bond_roof` scene options; defaults
+  change nothing; the PDF export never uses them).
 - Library 0.7.0 (`docs/contract-0.7.md`): `RoofTotalsTable` prints the new rows of `totalRows` from `bond_roof` when the roof has them (rooftop units, lantern sides, lantern hips); nothing in this package changed besides its tests, which read the 0.7 sample.
 - Roof accuracy round (0.6 contract; BREAKING for hosts that read the old totals): `RoofTotalsTable` prints `totalRows` of `bond_roof`: only the
   rows the roof has, sidewall and headwall flashing, eave + rake, exposed edges, ridge + hip, chimneys. The drip edge and ridge cap

@@ -32,6 +32,13 @@ const _defaultObjectColors = <ObjectKind, int>{
   ObjectKind.unit: 0xFF827717,
 };
 
+/// Plane tag (area diagram): the number sits in a filled circle left of the label's first line. The circle's radius is
+/// [tagRadiusFactor] times the label text size (wider for a long tag), the gap to the text [tagGapFactor] times it.
+const double tagRadiusFactor = 0.65, tagGapFactor = 0.3;
+
+/// Outline of a highlighted facet, in pixels at the 1600 px scene width (scaled with the scene).
+const double highlightStrokePx = 4.5;
+
 const _defaultDashed = <EdgeType>{EdgeType.stepFlashing, EdgeType.wallFlashing};
 
 /// Colours (ARGB) and sizes for the diagrams. Sizes are for a 1600 px wide scene and scale
@@ -54,6 +61,9 @@ class DiagramStyle {
     this.hatchColor = 0xFF78909C,
     this.borderlineStroke = 0xFFEF6C00,
     this.objectFill = 0xFFFFFFFF,
+    this.tagFill = 0xFF37474F,
+    this.tagText = 0xFFFFFFFF,
+    this.highlightStroke = 0xFF1565C0,
   })  : objectColors = objectColors ?? _defaultObjectColors,
         edgeColors = edgeColors ?? _defaultEdgeColors,
         edgeWidthScale = edgeWidthScale ?? _defaultEdgeWidth,
@@ -73,6 +83,9 @@ class DiagramStyle {
   /// Envelope 0.4: a facet typed `flat` gets this neutral fill and a [hatchColor] hatch; a
   /// borderline ("low slope, confirm") facet is outlined in [borderlineStroke].
   final int flatRoofFill, hatchColor, borderlineStroke, objectFill;
+
+  /// Plane tag circle and its number, and the outline of a highlighted facet.
+  final int tagFill, tagText, highlightStroke;
   final double fontSize;
 
   /// Edges shorter than this many pixels (at 1600 px wide) never get a length label. Longer

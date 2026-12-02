@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:bond_roof/bond_roof.dart';
 
@@ -24,6 +25,9 @@ class RoofReportStrip extends StatefulWidget {
     this.showTotals = true,
     this.onStatus,
     this.onFacetTap,
+    this.planeTags = const {},
+    this.highlightFacets = const {},
+    this.areaSummary = true,
   }) : assert((model == null) != (measurement == null), 'pass exactly one of model or measurement');
 
   final RoofModel? model;
@@ -48,6 +52,15 @@ class RoofReportStrip extends StatefulWidget {
   /// draws nothing in response; the host shows its own inline controls.
   final void Function(String facetId)? onFacetTap;
 
+  /// Facet id to a short tag drawn in a circle in that plane's label on the area diagram (see [RoofReport.pages]).
+  final Map<String, String> planeTags;
+
+  /// Facets outlined thickly on the length and area diagrams.
+  final Set<String> highlightFacets;
+
+  /// False leaves the totals block out of the area diagram.
+  final bool areaSummary;
+
   @override
   State<RoofReportStrip> createState() => _RoofReportStripState();
 }
@@ -70,13 +83,22 @@ class _RoofReportStripState extends State<RoofReportStrip> {
   }
 
   List<Scene> _scenesFor(ReportLayout layout) =>
-      _scenes[layout] ??= RoofReport.pages(_model, labels: widget.labels, layout: layout);
+      _scenes[layout] ??= RoofReport.pages(_model,
+          labels: widget.labels,
+          layout: layout,
+          planeTags: widget.planeTags,
+          highlightFacets: widget.highlightFacets,
+          areaSummary: widget.areaSummary);
 
   @override
   void didUpdateWidget(RoofReportStrip old) {
     super.didUpdateWidget(old);
     final oldModel = old.model ?? old.measurement!.model;
-    if (!identical(oldModel, _model) || old.labels != widget.labels) {
+    if (!identical(oldModel, _model) ||
+        old.labels != widget.labels ||
+        !mapEquals(old.planeTags, widget.planeTags) ||
+        !setEquals(old.highlightFacets, widget.highlightFacets) ||
+        old.areaSummary != widget.areaSummary) {
       _scenes.clear();
     }
     if (!identical(oldModel, _model)) {

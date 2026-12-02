@@ -11,10 +11,11 @@ printable three-page report (length diagram, area diagram, summary). Pure drawin
   scene is built. `onFacetTap(String facetId)` reports the facet under a tap (scenes of the length and
   area diagrams carry the facet outlines); the widget draws no overlay, so a host shows its own inline control
   (for example a Flat | Pitched choice under the diagram). `sceneFit` and `facetIdAt` expose the hit test.
-- `RoofReportStrip({model | measurement, labels, filename, showActions, showTotals, onStatus, onFacetTap})`:
+- `RoofReportStrip({model | measurement, labels, filename, showActions, showTotals, onStatus, onFacetTap, planeTags, highlightFacets, areaSummary})`:
   Print, Save PDF and Share PDF buttons with inline status, the totals table, then the length
   diagram, area diagram and summary. Under 600 px wide it builds the compact (400 x 500)
-  scenes. Scenes are cached per model, labels and layout. No dialogs, snackbars or tooltips.
+  scenes. `planeTags`, `highlightFacets` and `areaSummary` are the scene options of `bond_roof` (numbered planes, outlined facets,
+  the area diagram without its totals block); `RoofReport.pages` takes the same three, the PDF never uses them. Scenes are cached per model, labels, options and layout. No dialogs, snackbars or tooltips.
 - `RoofTotalsTable(measurement, {labels})`: inline text rows for the totals the roof has (`totalRows` of `bond_roof`: area, pitch, eave,
   rake, flat edges, exposed edges, eave + rake, ridge, hip, ridge + hip, valley, sidewall and headwall flashing, transition, level
   changes, chimneys; a roof never gets a row for a thing it does not have), the confidence and the generated time. No verification line.

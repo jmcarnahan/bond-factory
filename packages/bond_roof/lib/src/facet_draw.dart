@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'model.dart';
 import 'scene.dart';
 import 'hatch.dart';
@@ -36,4 +38,19 @@ void addFacetPrims(
     ..add(PolyPrim(pts: pts, fill: style.flatRoofFill))
     ..addAll(hatchLines(pts, spacing: 9 * k, width: 1.6 * k, color: style.hatchColor))
     ..add(PolyPrim(pts: pts, stroke: outline, width: outlineW));
+}
+
+/// The thick outline of every highlighted facet ([polys] in scene pixels), above the fills and below the labels.
+void addHighlights(List<Prim> prims, List<List<Pt>> polys, DiagramStyle style, double k) {
+  for (final pts in polys) {
+    prims.add(PolyPrim(pts: pts, stroke: style.highlightStroke, width: highlightStrokePx * k));
+  }
+}
+
+/// A plane tag: a filled circle at [c] with radius [r] and [text] on it in [size] px, white on the tag colour.
+void addTag(List<Prim> prims, DiagramStyle style, Pt c, double r, double size, String text) {
+  const n = 24;
+  prims
+    ..add(PolyPrim(pts: [for (var i = 0; i < n; i++) (x: c.x + r * math.cos(2 * math.pi * i / n), y: c.y + r * math.sin(2 * math.pi * i / n))], fill: style.tagFill))
+    ..add(TextPrim(at: c, text: text, size: size, color: style.tagText, bold: true));
 }

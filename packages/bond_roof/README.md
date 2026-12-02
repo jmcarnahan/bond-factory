@@ -69,6 +69,22 @@ Edges on a hole outline are never labelled. Facet labels sit at the pole of inac
 polylabel, ISC licence, in `lib/src/polylabel.dart`), shrink to fit, move off holes, and are
 hidden only when no size fits.
 
+### Scene options (opt-in; the defaults draw exactly what was drawn before)
+
+`AreaDiagram.build` and `LengthDiagram.build` take, and `RoofReport.pages` of `bond_roof_ui` passes through:
+
+- `planeTags: Map<String, String>` (area diagram; facet id to a short tag such as "3"). A tagged facet's label is one block: the tag
+  in a filled circle (`DiagramStyle.tagFill`, white `tagText`; radius `tagRadiusFactor` times the label text size) to the left of the
+  first line, then the usual lines. The placer fits the whole block inside the facet (shrinking the text as before). When the
+  block does not fit but the circle does, the circle alone is drawn at the facet's best interior point (the text counts as
+  hidden); when even that does not fit, nothing is drawn for the facet. `Scene.tags` lists the placed tags (`SceneTag`: facet id,
+  circle centre and radius, whether the label sits beside it); the circle and its number are ordinary primitives.
+- `highlightFacets: Set<String>` (both diagrams): those facets get a thick outline (`DiagramStyle.highlightStroke`,
+  `highlightStrokePx` at 1600 px wide) above the fills and below the labels.
+- `areaSummary: bool` (area diagram, default true): false leaves out the totals block above the plan (total area, pitched and flat
+  roofing, pitch, counts). The title and caption stay, the plan keeps its size and moves up, and the scene is shorter by the
+  rows removed.
+
 Text is measured with Helvetica advance widths (`lib/src/metrics.dart`), so SVG, PDF and the
 placer agree. Text outside Latin-1 needs a TrueType font for the PDF:
 `scenesToPdf(scenes, fontTtf: bytes)`; without one it prints `?`.
