@@ -59,8 +59,8 @@ def double_gable(pitch_a: float = 2.2, pitch_b: float = 3.7, length_ft=40.0, wid
     return _roof("double_gable", w, rotation_deg)
 
 
-def flat_pair(pitch: float = 1.5, rotation_deg=0.0) -> SynthRoof:
-    """A gable at ``pitch`` below the 2/12 flat cut: truth facets are flat, each side of the ridge."""
+def flat_pair(pitch: float = 1.2, rotation_deg=0.0) -> SynthRoof:
+    """A gable at ``pitch`` below the 1.5/12 flat cut: truth facets are flat, each side of the ridge."""
     return gable(pitch=pitch, rotation_deg=rotation_deg)
 
 
@@ -73,9 +73,9 @@ def _shapes() -> dict[str, SynthRoof]:
         out[f"l_shape_{tag}"] = l_shape(pitch=p)
         out[f"cross_gable_{tag}"] = cross_gable(pitch=p)
     out["shed_p25"] = shed(pitch=2.5)
-    out["gable_p15"] = flat_pair(1.5)
+    out["gable_p12"] = flat_pair(1.2)
     out["double_gable"] = double_gable()
-    out["hip_p15"] = hip(pitch=1.5)
+    out["hip_p12"] = hip(pitch=1.2)
     out["two_level_flat"] = two_level_flat()
     out["flat_parapet"] = flat_parapet()
     out["flat_equipment"] = flat_equipment()

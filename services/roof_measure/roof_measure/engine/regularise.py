@@ -61,7 +61,7 @@ def _equalise_pitches(planes: list, npts: np.ndarray, p: EngineParams) -> None:
             for b in grp:
                 if g[b] > 0:
                     if 12 * g[b] >= p.flat_cut_rise:
-                        tgt = max(gm, p.flat_cut_rise / 12 + 1e-4)  # never push a >= 2/12 plane under the cut
+                        tgt = max(gm, p.flat_cut_rise / 12 + 1e-4)  # never push a plane at or above the cut under it
                     else:
                         tgt = min(gm, p.reg_below_cut_rise / 12)
                     s = tgt / g[b]

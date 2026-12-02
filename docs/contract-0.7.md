@@ -3,9 +3,9 @@
 Replaces `contract-0.2.md`, `contract-0.3.md` and `contract-0.4.md`: this file is the whole contract of the library. The older files stay
 as the record of the shapes before 0.6.0 (their job API, block path, verifier, hints and `engine=` argument no longer exist); where they
 disagree with this file, this file wins. The envelope contract name is still `bond.roof_model/0.2` and the model schema `bond.roof_model/0.1`;
-`pipeline_version` is `0.7.0`. A missing key means "not available", never "checked and fine".
+`pipeline_version` is `0.7.1`. A missing key means "not available", never "checked and fine".
 
-Only the plane engine exists: one facet per measured roof plane, flat (under 2/12) and pitched told apart, typed edges, things
+Only the plane engine exists: one facet per measured roof plane, flat (under 1.5/12) and pitched told apart, typed edges, things
 standing on the roof. The inner `model` and the envelope describe ONE roof and carry ONE set of totals.
 
 ## The call
@@ -57,8 +57,8 @@ and asserts the engine writes exactly these keys, in this order, and no other.
 |---|---|
 | `area_sqft` | sloped area of all facets (the pitched and flat parts are rounded to 0.1 first, the area is their sum) |
 | `squares` | `area_sqft / 100` |
-| `roofing_pitched_sqft` | sloped area of the facets of roof type pitched (2/12 and up) |
-| `roofing_flat_sqft` | sloped area of the facets of roof type flat (under 2/12) |
+| `roofing_pitched_sqft` | sloped area of the facets of roof type pitched (1.5/12 and up) |
+| `roofing_flat_sqft` | sloped area of the facets of roof type flat (under 1.5/12) |
 | `planes_pitch_weighted` | area-weighted fitted pitch (rise per 12) of the pitched facets; 0 without any |
 | `plane_count` | number of facets |
 | `eave_ft` | sum of the `eave` edges |
@@ -80,7 +80,7 @@ and asserts the engine writes exactly these keys, in this order, and no other.
 | `lantern_sides_ft` | 2 x (a + b) of every lantern (the padded footprint); the value inside `exposed_edge_ft`, written once and used in both; 0.0 when none |
 | `lantern_hips_ft` | an estimate of the lanterns' own hips: per lantern 4 x sqrt((a/2)^2 + (b/2)^2 + h^2), a and b the footprint sides WITHOUT the pad, h the height above the roof (the object's `hips_ft`); NOT inside `ridge_hip_ft`; 0.0 when none |
 | `unit_count` | objects of kind `unit` (a box on a flat or low-slope facet) |
-| `low_slope_confirm_sqft` | area of the borderline facets (the fitted pitch is within 2 sigma of the 2/12 cut and the facet is over 5% of the roof) |
+| `low_slope_confirm_sqft` | area of the borderline facets (the fitted pitch is within 2 sigma of the 1.5/12 cut and the facet is over 5% of the roof) |
 
 `chimney_count` and `chimney_perimeter_ft` count chimneys on pitched facets only. `unknown` objects are counted nowhere. A count never prices until a person types it.
 
@@ -92,7 +92,7 @@ never appears), `total_area_sqft` (= `area_sqft`), `pitched_area_sqft`, `flat_ar
 ## model.facets, edges, objects
 
 `model.facets[]`: `id`, `block`, `kind` (`flat` | `sloped`, cut at 0.5/12), `polygon` (feet, model frame), `pitch_rise`,
-`aspect_deg` (null for flat), `plan_area_sqft`, `area_sqft`, `roof_type` (`flat` | `pitched`, cut at 2.0/12), `pitch_fit`,
+`aspect_deg` (null for flat), `plan_area_sqft`, `area_sqft`, `roof_type` (`flat` | `pitched`, cut at 1.5/12), `pitch_fit`,
 `pitch_sigma`, `borderline`, `supported_pct`, `points`, `rms_ft`, `plane_eq` (`z = a x + b y + c`, x and y in feet, z in feet above ground).
 
 `model.blocks[]` (one `shed` or `flat` block per facet, the same polygon) and `facets[].block` are kept ONLY because `model.validate` and
@@ -112,7 +112,7 @@ the model frame, feet; `size_ft` is long side first; `height_ft` is the 95th per
 the object; `facet` is the id of that facet; `returns` is the number of LiDAR returns on the object. Never listed: trees, blobs
 with more than 30% of their returns outside the outline, blobs beside a tree, blobs on the roof edge (parapets, walls), blobs
 thinner than 0.5 m, and planar blobs over 3 m2 (a roof part the facets left out: they set `model.quality.roof_part_missed_sqft`
-instead). Any object on a facet that is not pitched (under 2/12) is a `unit`, a rooftop unit, whatever its height: it is counted in `unit_count` and adds no edge to any total. `chimney` and `lantern` are only given on a PITCHED facet (2/12 and up); a real lantern on a low-slope deck must be entered by hand. Skylights are flush with the roof and cannot be seen by LiDAR: they are never listed. A chimney under about 0.6 m
+instead). Any object on a facet that is not pitched (under 1.5/12) is a `unit`, a rooftop unit, whatever its height: it is counted in `unit_count` and adds no edge to any total. `chimney` and `lantern` are only given on a PITCHED facet (1.5/12 and up); a real lantern on a low-slope deck must be entered by hand. Skylights are flush with the roof and cannot be seen by LiDAR: they are never listed. A chimney under about 0.6 m
 across is not found at 13 returns/m2, and under 1.0 m is not reliably found at 8.
 
 ## model.quality
@@ -142,7 +142,7 @@ The closed list, each with a producer: `footprint_osm`, `footprint_lidar_hull`, 
 
 ## Envelope
 
-`contract`, `pipeline_version` (`0.7.0`), `method_used` (`planes`), `footprint_source`, `generated_at`, `model`, `totals`,
+`contract`, `pipeline_version` (`0.7.1`), `method_used` (`planes`), `footprint_source`, `generated_at`, `model`, `totals`,
 `verification` (always `{verdict: "unverified", notes: [one text], adjustments: [], model: null, rounds: 0, usage: {input_tokens: 0, output_tokens: 0}, skipped: "engine"}`: no verifier exists, the engine's `model.quality` replaces it; the hand-written sample omits the block, readers must not need it), `confidence`, `warnings`, `warning_codes`, and the optional
 `other_buildings` (with `lot_buildings`, `lot_area_sqft`, `lot_squares` and `lot_outline_perimeter_ft` = `eave_ft + rake_ft +
 flat_edge_ft` summed over the buildings, added to `totals` only when `include_other_buildings`) and `nearby_buildings`.

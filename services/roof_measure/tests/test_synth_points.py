@@ -134,13 +134,13 @@ def test_totals_are_rotation_invariant(name, rot):
         assert all(abs(turned.facets[i].z(p[0], p[1]) - p[2]) < 1e-6 for i in on for p in (e.p0, e.p1))
 
 
-def test_flat_pitched_split_at_two_in_twelve():
-    assert sp.gable(pitch=1.99).totals["pitched_sqft"] == 0
-    assert sp.gable(pitch=1.99).totals["flat_sqft"] > 0
-    assert sp.gable(pitch=2.0).totals["flat_sqft"] == 0
-    assert all(f.roof_type == "pitched" for f in sp.gable(pitch=2.0).facets)
+def test_flat_pitched_split_at_one_and_a_half_in_twelve():
+    assert sp.gable(pitch=1.49).totals["pitched_sqft"] == 0
+    assert sp.gable(pitch=1.49).totals["flat_sqft"] > 0
+    assert sp.gable(pitch=1.5).totals["flat_sqft"] == 0
+    assert all(f.roof_type == "pitched" for f in sp.gable(pitch=1.5).facets)
     mixed = _ROOFS["flat_pitched"]
-    flat_area = sum(f.area_sqft for f in mixed.facets if f.pitch < 2.0)
+    flat_area = sum(f.area_sqft for f in mixed.facets if f.pitch < 1.5)
     assert mixed.totals["flat_sqft"] > 0 and rel(mixed.totals["flat_sqft"], flat_area) < 1e-9
     assert rel(mixed.totals["flat_sqft"] + mixed.totals["pitched_sqft"], mixed.totals["area_sqft"]) < 1e-9
     assert all(f.pitch == 0 and f.aspect_deg == 0 for f in _ROOFS["flat"].facets)

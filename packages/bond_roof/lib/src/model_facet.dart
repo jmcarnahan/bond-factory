@@ -65,14 +65,14 @@ class RoofFacet {
   final double? aspectDeg;
   final double planAreaSqft, areaSqft;
 
-  /// `flat` or `pitched` (cut at 2.0/12), envelope 0.4. Null for an older envelope, and a value
+  /// `flat` or `pitched` (cut at 1.5/12), envelope 0.4. Null for an older envelope, and a value
   /// this package does not know is kept as is: only `flat` changes how a facet is drawn.
   final String? roofType;
 
   /// Fitted pitch (rise per 12) and its standard error; envelope 0.4.
   final double? pitchFit, pitchSigma;
 
-  /// True when the fitted pitch straddles 2.0/12 (the salesperson should confirm); envelope 0.4.
+  /// True when the fitted pitch straddles 1.5/12 (the salesperson should confirm); envelope 0.4.
   final bool? borderline;
 
   /// Share of the facet backed by roof points, in percent; envelope 0.4.

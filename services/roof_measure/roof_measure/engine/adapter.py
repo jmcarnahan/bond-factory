@@ -32,7 +32,7 @@ from .totals import roof_totals
 from .types import EngineResult, Facet
 
 FT = 1 / 0.3048
-FLAT_KIND_RISE = 0.5  # contract 0.2: ``kind`` is flat under 0.5/12 (``roof_type`` cuts at 2.0/12)
+FLAT_KIND_RISE = 0.5  # contract 0.2: ``kind`` is flat under 0.5/12 (``roof_type`` cuts at 1.5/12)
 MIN_ANGLE_DEG = 10.0  # model.validate rejects a facet corner sharper than this
 SOURCE_METHOD = "planes"
 AREA_TOL_SQFT = 0.5  # a facet whose polygon is smaller than this is dropped from the model

@@ -128,7 +128,7 @@ def test_the_call_in_the_contract_is_the_signature():
 def test_the_version_in_the_contract_is_the_package_version():
     from roof_measure.version import PIPELINE_VERSION
 
-    assert PIPELINE_VERSION == "0.7.0" and "`pipeline_version` is `0.7.0`" in DOC
+    assert PIPELINE_VERSION == "0.7.1" and "`pipeline_version` is `0.7.1`" in DOC
 
 
 def test_the_contract_quality_keys_and_reasons_are_what_engine_quality_can_write(measured):

@@ -91,7 +91,7 @@ class Facet:
     label: int  # index of the plane in the engine's plane list
     pitch_rise: float  # rise per 12 of the (regularised) plane
     aspect_deg: float  # downslope compass azimuth
-    roof_type: str  # "flat" (< 2/12) or "pitched"
+    roof_type: str  # "flat" (< 1.5/12) or "pitched"
     plan_area_sqft: float
     area_sqft: float  # surface area (plan area / cos(slope))
     points: int
@@ -99,7 +99,7 @@ class Facet:
     pitch_fit: float | None = None  # independent pitch fit from the facet's own points
     pitch_sigma: float | None = None
     supported_pct: float | None = None
-    borderline: bool = False  # pitch_fit +- 2 sigma straddles 2/12 and the facet is > 5% of the roof
+    borderline: bool = False  # pitch_fit +- 2 sigma straddles the 1.5/12 cut and the facet is > 5% of the roof
 
 
 @dataclass
@@ -136,7 +136,7 @@ class Quality:
     tree_contact_pct: float | None = None
     fit_clear: float | None = None  # fit_all with canopy (returns well above the surface) left out: REPORTED only, poor_fit tests fit_all
     tree_cover_pct: float | None = None  # share of the roof returns that are canopy above the surface
-    flat_share: float | None = None  # flat (under 2/12) area / total area, 0..1 (0.5.1)
+    flat_share: float | None = None  # flat (under 1.5/12) area / total area, 0..1 (0.5.1)
     error: str | None = None
     brief: bool = False  # a refusal: only the density, the reason and the verdict are reported
 

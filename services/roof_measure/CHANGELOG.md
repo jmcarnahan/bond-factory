@@ -1,5 +1,24 @@
 # roof_measure changelog
 
+## 0.7.1 (pipeline version; the flat cut moves from 2/12 to 1.5/12; contract unchanged, still contract-0.7.md)
+
+`PIPELINE_VERSION` 0.7.0 to 0.7.1 (keys the result cache: every stored roof is recomputed). No key, kind or edge type is added or removed; the
+numbers on a roof with a plane between 1.5/12 and 2/12 change. A patch bump, as 0.5.1 was (a behaviour change of the engine, no contract change).
+
+- **The cut.** "Round the pitch to a whole number, then flat if under 2" is the same as `rise < 1.5` (rise per 12, strict; no `round()`, so
+  1.5 is pitched and 1.49 is flat). `EngineParams.flat_cut_rise` 2.0 to 1.5. A plane at 1.5-2.0/12 is now PITCHED: eaves and rakes (not
+  flat edges), ridge/hip/valley between planes, `roofing_pitched_sqft`, objects on it are chimneys and lanterns, not units.
+- **Everything that reads the cut moves with it:** the plane absorb, junk and flat-merge passes (`absorb.py`, `junk.py`), regularisation
+  (`regularise.py`: `reg_below_cut_rise` 1.99 to 1.49, so a plane below the cut is never pushed to the cut), the facet class and the
+  own-points override (`facets.py`), the borderline band, edge typing and totals through `roof_type`.
+- **Borderline ("asking") band** (`low_slope_confirm_sqft`, `facet.borderline`): unchanged in width, pitch fit within `borderline_sigma` = 2
+  sigma of the cut and over 5% of the roof; it is now centred on 1.5/12 (it was centred on 2.0/12). A 2.0/12 roof is no longer asked.
+- **Not changed:** the adapter's contract `kind` cut (`FLAT_KIND_RISE` = 0.5) and `ridge_strip_max_rise`.
+- **Tests/tools:** `synth_shapes.FLAT_BELOW` follows `DEFAULT.flat_cut_rise`; the synthetic "flat pair" shapes are now 1.2/12
+  (`gable_p12`, `hip_p12`, were `*_p15`: 1.5 is pitched now). The scorer's own flat rule in `tools/roof_eval/geom.py` (`FLAT_RISE` = 2.0, used on
+  truth labels and results alike) is NOT moved.
+- **Stored results:** the engine parameter hash changed (`engine_params`), the example fixture was regenerated.
+
 ## 0.7.0 (pipeline version; the contract says what a roof reports, and only ever adds; contract in ../../docs/contract-0.7.md)
 
 `PIPELINE_VERSION` 0.6.0 to 0.7.0 (keys the result cache). The contract changes and so does the geometry of the engine (the

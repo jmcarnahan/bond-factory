@@ -1,6 +1,6 @@
 {
  "contract": "bond.roof_model/0.2",
- "pipeline_version": "0.7.0",
+ "pipeline_version": "0.7.1",
  "method_used": "planes",
  "footprint_source": "lariac",
  "generated_at": "2026-11-22T00:00:00Z",
@@ -35,7 +35,7 @@
     "density_per_m2": 8.0
    },
    "engine": "planes/1",
-   "engine_params": "0a3d720e8d782db8efa4ba6e6da6e97197356ee2285afac567c0e3a57b4bf3cb",
+   "engine_params": "ace578be8179a5dd85a813b39b5ca2dadd2c8aefce245f15531d84f78254c021",
    "building": {
     "parcel_id": "SYNTH-P1",
     "outline_id": "SYNTH-B1",
@@ -618,7 +618,7 @@
   },
   "quality": {
    "engine": "planes/1",
-   "engine_params": "0a3d720e8d782db8efa4ba6e6da6e97197356ee2285afac567c0e3a57b4bf3cb",
+   "engine_params": "ace578be8179a5dd85a813b39b5ca2dadd2c8aefce245f15531d84f78254c021",
    "verdict": "ok",
    "fit_covered": 0.952,
    "fit_all": 0.949,
