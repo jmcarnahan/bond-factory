@@ -36,6 +36,11 @@ Future<void> main(List<String> args) async {
         File('${out.path}/${tag}_length.svg').writeAsStringSync(sceneToSvg(len));
         File('${out.path}/${tag}_area.svg').writeAsStringSync(sceneToSvg(area));
         File('${out.path}/${tag}_summary.svg').writeAsStringSync(sceneToSvg(sum));
+        // The opt-in scene options: numbered planes, the first facet outlined, no totals block.
+        final planeTags = {for (final (i, f) in m.facets.indexed) f.id: '${i + 1}'};
+        final first = m.facets.isEmpty ? <String>{} : {m.facets.first.id};
+        File('${out.path}/${tag}_tags_area.svg').writeAsStringSync(
+            sceneToSvg(AreaDiagram.build(m, layout: layout, planeTags: planeTags, highlightFacets: first, areaSummary: false)));
         if (layout == ReportLayout.wide) {
           File('${out.path}/$name.pdf').writeAsBytesSync(
             await scenesToPdf([len, area, sum], fontTtf: font, title: '${const RoofLabels().pdfTitle} - ${m.address.display}'),
