@@ -90,6 +90,7 @@ class LengthDiagram {
     DiagramStyle style = DiagramStyle.report,
     RoofLabels labels = const RoofLabels(),
     ReportLayout layout = ReportLayout.wide,
+    Set<String> highlightFacets = const {},
   }) {
     width ??= layout.designWidth;
     height ??= layout.designHeight;
@@ -194,6 +195,7 @@ class LengthDiagram {
 
     final marks = objectMarks(m, fit, objectMinSide(layout, k));
     addObjectMarks(prims, marks, style, labels, layout, k);
+    addHighlights(prims, [for (final r in regions) if (highlightFacets.contains(r.id)) r.pts], style, k);
 
     // Labels, longest edge first.
     final size = layout == ReportLayout.wide ? math.max(layout.minLabelSize, style.fontSize * k) : layout.minLabelSize;

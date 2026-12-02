@@ -14,19 +14,28 @@ abstract final class RoofReport {
 
   /// Length, area and summary scenes. [ReportLayout.wide] is sized for US Letter landscape at
   /// 150 dpi; [ReportLayout.compact] uses the 400 x 500 phone-width design size.
+  ///
+  /// [planeTags] (facet id to a short tag) puts a numbered circle in each tagged plane's label on the area diagram,
+  /// [highlightFacets] outlines those facets on the length and area diagrams, and [areaSummary] false leaves the totals
+  /// block out of the area diagram (the page is shorter). The defaults draw the report exactly as before; the PDF export
+  /// never uses them.
   static List<Scene> pages(
     RoofModel m, {
     DiagramStyle? style,
     RoofLabels labels = const RoofLabels(),
     ReportLayout layout = ReportLayout.wide,
+    Map<String, String> planeTags = const {},
+    Set<String> highlightFacets = const {},
+    bool areaSummary = true,
   }) {
     final s = style ?? DiagramStyle.report;
     final wide = layout == ReportLayout.wide;
     return [
       LengthDiagram.build(m,
-          width: wide ? pageWidth : null, height: wide ? pageHeight : null, style: s, labels: labels, layout: layout),
+          width: wide ? pageWidth : null, height: wide ? pageHeight : null, style: s, labels: labels, layout: layout, highlightFacets: highlightFacets),
       AreaDiagram.build(m,
-          width: wide ? pageWidth : null, height: wide ? pageHeight : null, style: s, labels: labels, layout: layout),
+          width: wide ? pageWidth : null, height: wide ? pageHeight : null, style: s, labels: labels, layout: layout,
+          planeTags: planeTags, highlightFacets: highlightFacets, areaSummary: areaSummary),
       SummaryBlock.build(m, width: wide ? pageWidth : null, style: s, labels: labels, layout: layout),
     ];
   }

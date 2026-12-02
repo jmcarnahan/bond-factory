@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Plane tags and options in the diagrams (additive; the defaults reproduce every scene, SVG and PDF byte for byte):
+  `AreaDiagram.build(planeTags: Map<String, String>, highlightFacets: Set<String>, areaSummary: bool = true)` and
+  `LengthDiagram.build(highlightFacets)`. A tag is a numbered circle in the facet's own label block (the placer fits tag and text
+  together; the circle alone when the text does not fit; nothing when it does not either). New `SceneTag`, `Scene.tags`,
+  `DiagramStyle.tagFill` / `tagText` / `highlightStroke`. `areaSummary: false` drops the totals block and shortens the scene.
+  Facet label placement moved to `lib/src/facet_labels.dart` unchanged for untagged facets.
 - Library 0.7.0 contract (`docs/contract-0.7.md`). BREAKING for code that reads `areaSqftRoofEdge`; an app adopts it at its next pin bump.
   - `RoofEngineTotals`: `areaSqftRoofEdge` removed; added `lanternSidesFt`, `lanternHipsFt`, `unitCount` (26 wire keys in `knownKeys`).
   - `ObjectKind.unit` (a box on a flat or low-slope facet): drawn like a chimney, mark `mark_unit` ("U"), its own legend row and count.

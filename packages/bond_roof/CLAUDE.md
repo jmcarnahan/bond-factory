@@ -12,7 +12,8 @@ Contract: docs/contracts/roof_model.md
 - lib/src/measurement.dart — the envelope; object_draw.dart — chimney and lantern marks
 - lib/src/labels.dart, labels_defaults.dart — RoofLabels (all strings); report_layout.dart — wide / compact
 - lib/src/scene.dart — device-independent drawing primitives
-- lib/src/length_diagram.dart, area_diagram.dart, summary_block.dart — the three report scenes
+- lib/src/length_diagram.dart, area_diagram.dart, summary_block.dart — the three report scenes (area: planeTags, highlightFacets, areaSummary)
+- lib/src/facet_labels.dart — facet label and plane-tag placement; facet_draw.dart — facet fills, highlight outline, tag disc
 - lib/src/layout.dart, polylabel.dart, metrics.dart — label placement and text width
 - lib/src/format.dart, style.dart — number formats, colours, sizes; svg.dart, pdf_export.dart — scene to SVG / PDF
 - test/support.dart — sample loader, old-fixture loader, `unknownEnvelopeKeys`; tool/check_envelope.dart — the same check on files
