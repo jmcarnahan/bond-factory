@@ -201,9 +201,9 @@ def test_the_envelope_carries_everything_and_serialises():
 
 
 def test_a_borderline_low_slope_roof_is_flagged_for_confirmation():
-    """A 2/12 gable straddles the flat cut: a facet is flagged, its area is reported, the reason is raised. (The
-    fixed seed is chosen so the flag shows: 2.0/12 measures 2.01 and 1.97 with a sigma of 0.01 each.)"""
-    roof = synth_points.gable(pitch=2.0)
+    """A 1.5/12 gable straddles the flat cut: a facet is flagged, its area is reported, the reason is raised. (The
+    fixed seed is chosen so the flag shows: 1.5/12 measured on the synthetic gable.)"""
+    roof = synth_points.gable(pitch=1.5)
     pts = synth_points.simulate(roof, density=8, seed=3)
     wall = roof.wall_polygon()
     from roof_measure.engine import measure_roof

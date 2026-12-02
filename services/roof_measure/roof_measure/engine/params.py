@@ -117,8 +117,8 @@ class EngineParams:
     reg_pitch_tol: float = 0.5  # rise: pitches within this are equalised
     reg_opposing_deg: float = 155.0  # deg: aspects further apart than this are "opposing" (gable halves)
     reg_opposing_tol: float = 0.7  # rise: opposing slopes equalise within this
-    flat_cut_rise: float = 2.0  # rise: below this a facet is "flat", at or above "pitched"
-    reg_below_cut_rise: float = 1.99  # rise: a plane below the cut is never pushed above this
+    flat_cut_rise: float = 1.5  # rise: below this a facet is "flat", at or above "pitched" (1.5 is "round the pitch to a whole number, flat if under 2")
+    reg_below_cut_rise: float = 1.49  # rise: a plane below the cut is never pushed above this
     # ---- outline
     footprint_snap_deg: float = 15.0  # deg: footprint edges within this of the axes are orthogonalised
     footprint_tol_m: float = 0.12  # m: simplify tolerance when orthogonalising the footprint
@@ -283,7 +283,7 @@ class EngineParams:
     outline_touch_m: float = 0.04  # m: a chain end this close to the outline is on it
     owner_offset_m: float = 0.12  # m: probe distance either side of a chain to find the facets
     # ---- facets, edges
-    flip_sigma: float = 0.25  # rise: a facet's own pitch fit this tight may override the 2/12 cut
+    flip_sigma: float = 0.25  # rise: a facet's own pitch fit this tight may override the flat cut
     pitch_fit_tol_m: float = 0.25  # m: points within this of the plane enter the independent pitch fit
     level_change_m: float = 0.30  # m: a measured height jump at or above this is a level change
     ridge_slope: float = 0.06  # m/m: a high edge flatter than this is a ridge, steeper a hip

@@ -37,7 +37,7 @@ def _warning_text(code: str, res: Any, low_slope_sqft: float = 0.0) -> str:
                                 "building or a different roof.",
             "poor_fit": "The measured planes fit the roof points poorly; the diagram may be rough.",
             "objects_failed": "The chimneys and lanterns on this roof could not be looked for: their count is unknown, not zero.",
-            "low_slope_confirm": f"About {low_slope_sqft:.0f} sq ft of the roof is close to flat (about 2/12): "
+            "low_slope_confirm": f"About {low_slope_sqft:.0f} sq ft of the roof is close to flat (about 1.5/12 or flatter): "
                                  "confirm the roof type at the site."}[code]
 
 

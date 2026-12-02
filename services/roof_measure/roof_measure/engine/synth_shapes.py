@@ -19,9 +19,11 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
+from .params import DEFAULT
+
 M2FT = 3.280839895013123
 SQM2SQFT = M2FT * M2FT
-FLAT_BELOW = 2.0  # rise per 12 below which a facet is flat (owner decision D2)
+FLAT_BELOW = DEFAULT.flat_cut_rise  # rise per 12 below which a facet is flat (owner decision D2, moved to 1.5 in 0.7.1)
 _TOL = 1e-5  # metres: planes/edges that agree within this are the same
 _BUF = 1e-6  # boundary matching buffer, metres
 _MIN_AREA = 1e-6  # m2: smaller regions are numerical slivers
@@ -35,7 +37,7 @@ class Facet:
     plane: tuple  # (a, b, c): z = a*x + b*y + c, metres
     pitch: float  # rise per 12
     aspect_deg: float  # downslope compass direction (0 = +y, clockwise); 0 for flat
-    roof_type: str  # flat | pitched (pitch >= 2/12)
+    roof_type: str  # flat | pitched (pitch >= 1.5/12)
     area_sqft: float  # surface
     plan_area_sqft: float
 

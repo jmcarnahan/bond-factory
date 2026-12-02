@@ -113,7 +113,7 @@ def test_the_plane_engine_returns_a_full_envelope(world, tmp_path):
     w = world(main="flat_pitched_step_d8")
     stages: list[str] = []
     env = run(w, tmp_path, on_stage=stages.append)
-    assert env["contract"] == "bond.roof_model/0.2" and env["pipeline_version"] == PIPELINE_VERSION == "0.7.0"
+    assert env["contract"] == "bond.roof_model/0.2" and env["pipeline_version"] == PIPELINE_VERSION == "0.7.1"
     assert env["method_used"] == "planes" and env["footprint_source"] == "lariac"
     assert env["verification"]["verdict"] == "unverified"
     m, t = env["model"], env["totals"]
@@ -176,7 +176,7 @@ def test_poor_fit_becomes_a_warning_with_its_code(world, tmp_path):
 
 
 def test_a_borderline_low_slope_roof_gets_the_low_slope_confirm_warning(world, tmp_path):
-    w = world(pitch=2.0)
+    w = world(pitch=1.5)
     env = run(w, tmp_path)
     assert env["totals"]["low_slope_confirm_sqft"] > 0 and "low_slope_confirm" in env["warning_codes"]
     assert "low_slope_confirm" in env["model"]["quality"]["reasons"]

@@ -33,7 +33,7 @@ This geocodes and downloads LiDAR, so it needs the network and a writable `cache
    (`footprint_county.py`, `lariac`), OpenStreetMap (`footprint_osm.py`, `osm`), a hull of the LiDAR roof surface
    (`footprint_hull.py`, `lidar_hull`; caps confidence at 0.5, never `pass`).
 3. LiDAR (`lidar.py`, EPT over HTTPS): the roof returns of the building.
-4. The plane engine (`engine/`): facets from the measured planes, flat and pitched told apart at 2/12, typed edges,
+4. The plane engine (`engine/`): facets from the measured planes, flat and pitched told apart at 1.5/12 (a plane that rounds to 2/12 is pitched), typed edges,
    the things standing on the roof (`engine/objects.py`: chimneys, lanterns), one set of totals (`engine/totals.py`) and quality signals; `engine/adapter.py` makes the model, `quality.py` the quality object.
 5. Envelope (`envelope.py`): totals, confidence, warning codes. No verifier runs: the verification block says `unverified`,
    `skipped: engine`.

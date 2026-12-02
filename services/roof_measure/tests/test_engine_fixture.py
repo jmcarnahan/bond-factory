@@ -24,7 +24,7 @@ def test_the_committed_engine_example_is_what_the_generator_writes_now(tmp_path)
 def test_the_example_carries_the_contract_07_keys_with_current_values():
     env = json.loads(PATH.read_text())
     m = env["model"]
-    assert env["pipeline_version"] == "0.7.0" and env["method_used"] == "planes" and m["source"]["method"] == "planes"
+    assert env["pipeline_version"] == "0.7.1" and env["method_used"] == "planes" and m["source"]["method"] == "planes"
     assert m["source"]["engine"] == "planes/1" and m["source"]["engine_params"] == DEFAULT.stable_hash()
     assert env["verification"]["skipped"] == "engine" and env["verification"]["verdict"] == "unverified"
     assert "verifier_unverified" not in env["warning_codes"]

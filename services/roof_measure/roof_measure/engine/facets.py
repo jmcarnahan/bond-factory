@@ -60,7 +60,7 @@ def supported_pct(poly: Polygon, tree: cKDTree, p: EngineParams) -> float | None
 
 
 def _trust_own_points(plane: np.ndarray, poly: Polygon, q: np.ndarray, p: EngineParams) -> np.ndarray:
-    """When the facet's own points disagree about the 2/12 cut (and are tight), rescale its gradient to their pitch."""
+    """When the facet's own points disagree about the flat cut (and are tight), rescale its gradient to their pitch."""
     pf, ps, _ = pitch_fit(poly, q, plane, p)
     g = math.hypot(plane[0], plane[1])
     cut = p.flat_cut_rise
