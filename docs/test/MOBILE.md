@@ -60,6 +60,7 @@ local copy is also set for each stage at its real time.
 4. **Done.** Tap Done on the first. The app opens, the TODO is completed (it leaves Today), and the notification is cleared.
 5. **Snooze.** On the second task tap Snooze. The notification is cleared and the TODO is unchanged. Tick the clock to the
    due time: the next stage (due now) still arrives.
+   (Default timing; with a `StagePolicy` or `snoozed_until` see `docs/contracts/notices.md`, Configurable stages.)
 6. **Cancel.** On the third task tap Cancel. The TODO is cancelled (it leaves Today) and the notification is cleared.
 7. **Plain tap.** Make a fourth notification and tap its body: the app opens `/today` and shows `sdk.today.opened` ("Opened from a notification"; dismiss with `sdk.today.opened-dismiss`).
 8. **No dialogs.** Besides the one system permission prompt, nothing opens over the page: no sheet, no alert, no snack bar.

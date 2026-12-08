@@ -155,8 +155,11 @@ def deliver_pending(session: Any, *, ledger_model: Any, outbox_model: Any, notif
 def _superseded(session: Any, task_model: Any, ledger_row: dict) -> bool:
     tasks = table_of(task_model)
     task = session.execute(select(tasks).where(tasks.c.id == ledger_row["task_id"])).first()
-    return (task is None or task.status != TaskStatus.OPEN.value
-            or deadline_token(task) != ledger_row["deadline_token"])
+    if task is None or task.status != TaskStatus.OPEN.value or deadline_token(task) != ledger_row["deadline_token"]:
+        return True
+    snoozed = getattr(task, "snoozed_until", None)  # an optional app-owned column: absent on most tables
+    stage_at = ledger_row.get("stage_at")
+    return snoozed is not None and stage_at is not None and to_naive_utc(snoozed) > to_naive_utc(stage_at)
 
 
 def _send_one(session: Any, notifier: Notifier, ledger_row: dict | None, attempts: int, max_attempts: int,

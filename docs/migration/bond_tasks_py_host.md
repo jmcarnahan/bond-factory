@@ -95,7 +95,7 @@ are a dict (user id to name), in `task_items(names=)` a callable that takes the 
 | `GET`, `PUT /tasks/settings` | `get_settings`, `update_settings` (with `on_recomputed` calling `dismiss_stale`), then `settings_item` |
 | `POST /notices/{id}/act` | `session.get(Notice, id)` (404 `notice_not_found`), check `notice.user_id` (403 `not_notice_owner`), `get` the task, `apply_notice_action`, `mark_read`, `dismiss_for_source` on done or cancel |
 
-Run the sweep every minute, and never less often than every 15 minutes: the `due` stage lasts 15 minutes and a later sweep claims `past` instead.
+Run the sweep every minute, and never less often than every 15 minutes: the `due` stage lasts 15 minutes and a later sweep claims `past` instead. With a `StagePolicy`, the interval must not exceed its `due_window_minutes`.
 
 `dismiss_for_source(session, Notice, task_id, now, *, user_ids=None)` and `dismiss_stale(session, Notice, task_id, due_at, now)`
 live in `bond_notify_py`, not `bond_tasks_py`. The reference host's after-write hook (`todo_wiring.after_task_write`) runs after every task write, REST or sync: for a closed
@@ -148,3 +148,11 @@ Limits pinned in the tests:
 - A rule that returns a key the lib owns, or a name that is not a model column, raises `ValueError` (a 500): keep
   `prepare` to the app's columns.
 
+## 2026-12-07 configurable stages
+Nothing to do for an app that passes no policy. To opt in, pass `policy=` to `sweep_due` and to any direct stage call,
+the SAME object everywhere (see `bond_tasks_py.md`).
+- `snoozed_until`: declare it on the app's task model as a nullable naive-UTC datetime, add it to `host_columns`, and send it
+  on the wire as `snoozed_until`. Declare it as an extra column in the phone store (`bond_tasks_powersync.md`). Clear it on
+  any deadline edit. Compute "tomorrow" as local midnight in the user's zone.
+- `max_past=None` (no end): keep `grandfather_before` in the sweep call for good.
+- The sweep interval must not exceed the policy's `due_window_minutes` (15 with the default policy, so the rule above holds).

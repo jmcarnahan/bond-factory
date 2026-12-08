@@ -42,6 +42,7 @@ twice. The coordinator never sets it by itself.
 ## Rules worth knowing
 - A synced notice whose scheduled copy already fired is not shown again; a pending copy is
   cancelled and the notice shown now; a stage in `handledElsewhere` is never shown here.
+- `horizon: Duration?` (default null, no limit) on `LocalTaskAlerts` and `TaskAlertsCoordinator` drops alerts later than now + horizon. A `StagePolicy` in `prefs` and a task's `snoozed_until` extra apply to local alerts unchanged. Limits: a phone that stays offline still fires alerts already scheduled; past 60 overdue tasks that want the same instant the 60-alert budget picks by notice id; on a phone the device user's end of day is used for another user's task. With an endless policy and no horizon only the stages of the next 7 days are listed, so a task due later than that gets its alerts at a later sync. When you set `overdueAfterMinutes` also set `dueWindowMinutes` (the window may not exceed it).
 - A notice whose id is among the delivered notifications still shown (`AlertPlugin.active()`) is not
   shown again, so an alert that fired while the app was closed is not doubled after a restart. What
   remains: the person swiped that alert away, the app restarted, and the notice arrives within ten

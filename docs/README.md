@@ -33,6 +33,7 @@
 - decisions/2026-11-12-router-factories.md — task and inbox routes as router factories in two Python libs
 - decisions/2026-11-12-themable-shape.md — corner radii become a theme token (BondShape) with the old values as default
 - decisions/2026-11-12-adopter-proof.md — adopter proof: requests arrive as failing tests, the legacy host's seven traits, `make adopter-check`
+- decisions/2026-12-07-configurable-reminder-stages.md — one StagePolicy for reminder timing, no-end series, snoozed_until, defaults unchanged
 - decisions/2026-11-27-native-esign.md — native e-signing in the app's own page: evidence over vendor, library only, optional seal, scope limits, licences
 - contracts/esign.md — evidence export `bond.esign_evidence/0.1`, the hash rule, the signing panel's form fields
 - ../libs/bond_esign/README.md — e-sign lib: the flow, tables, statuses, errors, what the app must do, sealing, a 40-line wiring (no sibling bond_* imports)

@@ -111,3 +111,15 @@ user's end of day. The device uses its own zone and Python the user's stored zon
 
 ## Capture rich mode (read side)
 When the server runs capture with rich mode on, an event candidate carries `location`, `notes`, `duration_minutes` and `attendees` (a list of names as written, not matched to people) and a task candidate carries `notes`. `EventCandidate` has `location`, `notes`, `durationMinutes` and `attendees`; `TaskCandidate` has `notes`, and `toDraft()` puts it in `TaskDraft.notes`. The end time of an event is already worked out by the server (start plus duration), so `endDate` and `endTime` hold it. The rich keys are read tolerantly: a value of the wrong type reads as null (an empty list for `attendees`) and never fails the parse; `attendees` keeps only non-blank strings; `duration_minutes` must be a whole number above zero. The required keys (title, dates, priority) stay strict. Without rich mode the keys are absent and every field reads null (or an empty list). The client has no event draft: the app turns an `EventCandidate` into its own calendar write.
+
+## 2026-12-07 configurable stages
+Nothing to do for an app that passes no policy. To opt in, give every client the same values:
+`TaskPrefs(policy: StagePolicy(overdueAfterMinutes: 60, dueWindowMinutes: 60, dailyAt: DailyAt.endOfDay, maxPast: null, quietHours: QuietHours.none, noneSilencesAll: true))`
+(the values are an example). `TaskPrefs` takes `maxPast` or `policy`, not both (an assert). `stageTimes` and `stageTimesFor`
+take `through:`; with no end the list stops at `through`, or 7 days after now.
+- `Task.snoozedUntil` is a getter over `extras['snoozed_until']` (a `DateTime`, or an ISO string with no offset read as UTC;
+  malformed reads as null). `Task.toJson` keeps its 24 keys. The app declares the column as an extra, sends `snoozed_until`,
+  clears it on any deadline edit and computes "tomorrow" as local midnight in the user's zone.
+- A stage that starts before `snoozedUntil` is never current, never listed and never sent.
+- The device uses its own zone, and the device user's end of day for another user's tasks.
+- `maxPast` is now validated (null or 0 to 3660). A value outside that range, accepted before, trips a debug assert.

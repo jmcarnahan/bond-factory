@@ -174,6 +174,18 @@ class Task {
   /// columns). Never written by [toJson].
   final Map<String, Object?> extras;
 
+  /// The app-owned `snoozed_until` column, read from [extras]: a [DateTime], or an ISO string (no offset
+  /// means UTC). Anything else, or a malformed string, is null. The result is UTC. The stage functions treat a
+  /// stage that starts before it as handled: not listed, never current, never sent. Not part of [toJson].
+  DateTime? get snoozedUntil {
+    final v = extras['snoozed_until'];
+    if (v is DateTime) return v.toUtc();
+    if (v is! String) return null;
+    final d = DateTime.tryParse(v.trim());
+    if (d == null || d.isUtc) return d;
+    return DateTime.utc(d.year, d.month, d.day, d.hour, d.minute, d.second, d.millisecond, d.microsecond);
+  }
+
   bool get isOpen => status == TaskStatus.open;
   bool get isDone => status == TaskStatus.done;
   int get checklistDone => checklist.where((c) => c.done).length;

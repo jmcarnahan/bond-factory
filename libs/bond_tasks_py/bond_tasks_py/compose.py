@@ -16,8 +16,8 @@ def default_compose(task: Any, stage: str, seq: int, prefs: UserPrefs, *, last: 
     and NUL characters are removed from both parts. ``last`` (the final past-due notice) says so in the body.
 
     A custom ``Compose`` is called with the four seam arguments only and cannot know ``last``: it can compare
-    ``seq`` with the ``max_past`` it passes to ``sweep_due``. The notice's ``last`` attribute is set by the sweep
-    regardless of the wording."""
+    ``seq`` with the ``max_past`` it passes to ``sweep_due``; with no end (``max_past=None``) there is no last
+    notice. The notice's ``last`` attribute is set by the sweep regardless of the wording."""
     name = _clean(str(getattr(task, "title", "") or ""))
     due_date = getattr(task, "due_date", None)
     due_time = getattr(task, "due_time", None)

@@ -5,7 +5,7 @@ Role: tasks table, services, due instants, notice stages, sweep, outbox, calenda
 - `models.py` mixin + `TASK_COLUMNS`; `schema.py` input; `service.py` writes; `queries.py` list/summary; `serialize.py` TaskItem
 - `due.py` zone arithmetic, `is_overdue`; `permissions.py`, `lifecycle.py`, `hostcols.py`; `today.py`, `links.py`
 - Mixins + `*_COLUMNS`: `usersettings.py`, `link_index.py`, `ledger.py`, `outbox.py` (`settings_schema.py` input)
-- `stages.py` notice_id/fnv1a31/stages; `quiet.py`; `sweep.py` + `sweep_claim.py` claim; `outbox.py` deliver; `retention.py`; `compose.py`
+- `policy.py` StagePolicy (stdlib only); `stages.py` notice_id/fnv1a31/stages; `quiet.py`; `sweep.py` + `sweep_claim.py` claim; `outbox.py` deliver; `retention.py`; `compose.py`
 - Seams: `protocols.py` (prefs, permissions, links, mirror); `notify_protocols.py` (Notice, notifiers)
 - `routes.py` `make_tasks_router` (fastapi), `routes_core.py` its fastapi-free rules
 - `mirror.py` (`draft_for` hook; `MirrorDraft.leave` = fields an update omits); `sync_routes.py` (`TaskRoute.optional`, `NO_READS`); `settings_routes.py` (settings table over sync, own row); `dialect.py` ON CONFLICT insert, `sqlite_savepoint_setup`, `ensure_savepoint_safe`

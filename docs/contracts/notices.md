@@ -4,7 +4,7 @@ Normative for the three-stage notices of a task: `libs/bond_tasks_py` (stages, l
 `libs/bond_notify_py` (inbox), `libs/bond_push_py` (Apple push), `packages/bond_notify`, `bond_push`,
 `bond_tasks_notifications`, `bond_notify_powersync`. The due instant and the task routes are in
 `docs/contracts/tasks.md`. Reasons: `docs/decisions/2026-11-11-notify-ledger.md`. Shared cases:
-`fixtures/tasks/stage_times.json`, `fixtures/tasks/notice_ids.json`, `fixtures/notify/`.
+`fixtures/tasks/stage_times.json`, `fixtures/tasks/stage_policy.json`, `fixtures/tasks/notice_ids.json`, `fixtures/notify/`.
 
 ## Stages and recipients
 
@@ -13,15 +13,15 @@ Per recipient R with settings P and zone Z (R's stored zone if it is a known nam
 | Stage | Seq | Starts | Ends |
 |---|---|---|---|
 | `close` | 0 | `due_at` minus the lead (see `remind_minutes_before` in `tasks.md`) | `due_at` |
-| `due` | 0 | `due_at` | `due_at` + 15 minutes |
-| `past` | 0 | `due_at` + 15 minutes | the first morning |
-| `past` | k = 1 to `max_past` | the k-th local calendar morning after the due date, at `start_of_day` | the next morning |
+| `due` | 0 | `due_at` | `due_at` + 15 minutes (default; see Configurable stages) |
+| `past` | 0 | `due_at` + 15 minutes (default; see Configurable stages) | the first morning |
+| `past` | k = 1 to `max_past` | the k-th local calendar morning after the due date, at `start_of_day` (default; see Configurable stages) | the next morning |
 
 - Exactly one stage is current per task and recipient at an instant. Local calendar dates are used, never 24-hour
   blocks. Seq 0 of `past` is left out when the first morning comes at or before `due_at` + 15 minutes.
-- `max_past` is a parameter of the sweep and of the phone scheduler, default 5. The notice with seq `max_past` has
+- `max_past` is a parameter of the sweep and of the phone scheduler, default 5 (default; see Configurable stages). The notice with seq `max_past` has
   `last = true` and nothing is claimed after it. The task stays overdue in lists and in the inbox. Only alerts stop.
-- Sweep cadence: a tick claims only the stage current at that moment, and the `due` stage lasts 15 minutes (`DUE_WINDOW`). A sweep that runs less often than every 15 minutes can miss it (the next sweep claims the `past` stage). Run it every minute, never above 15.
+- Sweep cadence: a tick claims only the stage current at that moment, and the `due` stage lasts 15 minutes (`DUE_WINDOW`; default, see Configurable stages). A sweep that runs less often than every 15 minutes can miss it (the next sweep claims the `past` stage). Run it every minute, never above 15.
 - Each tick claims only the current stage and seq, never earlier ones. A missed day makes seq jump. Two sweeps in a
   day make one row. `since` marks stage times before it as ledger status `skipped` (not sent) so a first run does not flood.
   `since` does not stop a task that is already overdue at activation: it is claimed again on each following morning
@@ -38,12 +38,42 @@ Per recipient R with settings P and zone Z (R's stored zone if it is a known nam
 | `due` | the responsible user |
 | `past` | the responsible user and the owner (once if they are the same person) |
 
+## Configurable stages (StagePolicy)
+
+Everything above is the default. One `StagePolicy` (Python `bond_tasks_py.StagePolicy`, Dart `StagePolicy` on
+`TaskPrefs`) changes the timing; an app that passes none sees no change. Reasons:
+`docs/decisions/2026-12-07-configurable-reminder-stages.md`.
+
+| Field | Default | Allowed | Meaning |
+|---|---|---|---|
+| `overdue_after_minutes` | 15 | 1 to 10080 | `past` seq 0 starts this long after `due_at` |
+| `due_window_minutes` | 15 | 1 to `overdue_after_minutes` | `due` is current for this long |
+| `daily_at` | `start_of_day` | `start_of_day`, `end_of_day` | the local instant of `past` seq 1 and later |
+| `max_past` | 5 | `null`, or 0 to 3660 | last past seq; `null` is no end |
+| `quiet_hours` | `all` | `all`, `none` | `none` makes every notice sendable at its stage time |
+| `none_silences_all` | false | true, false | true: remind lead exactly -2 has no stages at all |
+
+- **Gap rule.** `due` is current on `[due_at, due_at + due_window)`. `past` seq 0 starts at `due_at + overdue_after`. When
+  the window is shorter, nothing is current in between.
+- **Daily instant.** `past` seq k (1 or more) is at `daily_at` on the local due date plus k calendar days. Seq 0 is left
+  out when it is not strictly before seq 1.
+- **No end.** `max_past` null: `last` is never true. A listing starts at the first seq inside the look-back window and
+  ends at `through`, or 7 days after now when none is given. `grandfather_before` is then a filter and writes no rows;
+  keep it in the call for good.
+- **Snooze.** An optional `snoozed_until` on the task (UTC instant, on the wire `snoozed_until`). It is app-owned: the
+  modules read it and never write it. A stage that starts before it is never current, never listed and never sent;
+  a queued notice for such a stage is dropped as superseded. A stage at or after it is unchanged.
+- **Known limits.** When a daily stage starts while `due` is still inside its window, Python keeps `due` current for the
+  whole window and Dart moves to the daily stage at its start (this predates the policy and is kept so no default changes).
+  A listing of an endless series is capped at 3,660 daily stages per call, however far `through` is.
+- **Shared cases:** `fixtures/tasks/stage_policy.json`, read by both languages beside `stage_times.json` and `notice_ids.json`.
+
 ## Quiet hours
 
 Quiet hours are not a setting. They are the local times strictly after `end_of_day` and strictly before
 `start_of_day` (neither end is quiet). Equal times mean no quiet hours. The rule:
 
-- `due` is always sendable in its 15-minute window, timed or date-only.
+- `due` is always sendable in its 15-minute window (default; see Configurable stages), timed or date-only.
 - `close` of a TIMED task is sent at its time, even outside the work day. A user who sets 19:00 hears at 19:00.
 - `close` of a date-only task and every `past` notice wait. The stage that is current when the work day starts
   is claimed then (deferred, not dropped). If a later stage replaces it first, it is never sent (`send_at` null).
@@ -111,7 +141,7 @@ id) is server-only. Fixtures: `fixtures/notify/notice.json`, `notices_page.json`
 | Action | Effect | Who may |
 |---|---|---|
 | `done` | completes the task | who may complete (`can_complete`) |
-| `snooze` | changes nothing on the task. The notice is marked read. The next scheduled notice still comes. | everyone |
+| `snooze` | changes nothing on the task. The notice is marked read. The next scheduled notice still comes. (`snoozed_until` is a separate, app-owned mechanism: see Configurable stages.) | everyone |
 | `cancel` | cancels the task | who may own it (`can_own`); the notice lists `cancel` only for them |
 
 One handler applies them through the task repository on every path (inbox row, stage banner, phone button). On done

@@ -214,3 +214,20 @@ change).
   lib's handler, as for tasks (the legacy host's `sync_settings.adapt` widens `reads` with the legacy column names and renames
   them; a lib key wins when both are sent). A legacy row whose time keeps seconds (`08:00:00`) cannot be read by the lib: a
   settings write for that user is refused `invalid` until the adoption migration trims it.
+
+## 2026-12-07 configurable stages
+Nothing to do for an app that passes no policy: the stage timing, the sweep and the outbox behave as before.
+To opt in, build one `StagePolicy(...)` (`from bond_tasks_py import StagePolicy`) and pass the SAME object everywhere:
+`sweep_due(..., policy=policy)` and every direct call (`current_stage`, `stage_times`, `sendable`). A second policy
+with other values makes the sweep and the banner disagree. `max_past` stays a named parameter: omit it with a policy
+(a different value raises `ValueError`); `max_past=None` with no policy means no end.
+- `snoozed_until`: the app owns the column. Declare it on the task model as a nullable naive-UTC datetime and add it to
+  `host_columns` so a write reaches it. The modules only read it. Clear it on any deadline edit. Compute "tomorrow" as local
+  midnight in the user's zone (the app's job). A stage that starts before it is never current or sent, and `deliver_pending`
+  drops a queued notice for such a stage as `superseded`.
+- With `max_past=None`, keep `grandfather_before` in the call for good: it is a filter and writes no rows, so dropping it
+  makes every old open task a candidate. The sweep also drops the lower bound of its candidate window, so rows read per
+  sweep grow with the open dated tasks. Postgres cost on a large open set is not measured.
+- The sweep must run at least as often as `due_window_minutes`.
+- `max_past` is now validated (`None` or 0 to 3660). A value outside that range, accepted before, raises `ValueError`.
+- Limits of the snooze: `docs/decisions/2026-12-07-configurable-reminder-stages.md`. Wire: `docs/contracts/notices.md`.
