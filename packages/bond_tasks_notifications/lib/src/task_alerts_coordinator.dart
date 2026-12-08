@@ -40,6 +40,7 @@ class TaskAlertsCoordinator {
     this.handledElsewhere = const {},
     this.budget = 60,
     this.perTask = 3,
+    this.horizon,
     this.freshFor = const Duration(minutes: 10),
     this.clock = const TaskClock(),
     this.labels = const AlertLabels(),
@@ -53,6 +54,7 @@ class TaskAlertsCoordinator {
           handledElsewhere: handledElsewhere,
           budget: budget,
           perTask: perTask,
+          horizon: horizon,
           clock: clock,
           labels: labels,
           onError: onError,
@@ -77,6 +79,9 @@ class TaskAlertsCoordinator {
   final Set<String> handledElsewhere;
   final int budget;
   final int perTask;
+
+  /// Forwarded to [LocalTaskAlerts.horizon].
+  final Duration? horizon;
   final Duration freshFor;
   final TaskClock clock;
   final AlertLabels labels;

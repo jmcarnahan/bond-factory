@@ -23,11 +23,14 @@ class LocalTaskAlerts {
     this.handledElsewhere = const {},
     this.budget = 60,
     this.perTask = 3,
+    this.horizon,
     List<StageTime> Function(Task, TaskPrefs, DateTime nowUtc)? stages,
     this.clock = const TaskClock(),
     this.labels = const AlertLabels(),
     this.onError,
-  }) : stages = stages ?? ((t, p, now) => stageTimesFor(t, p, now, userId: userId));
+  }) : stages = stages ??
+            ((t, p, now) =>
+                stageTimesFor(t, p, now, userId: userId, through: horizon == null ? null : now.add(horizon)));
 
   /// The schedule of one task; defaults to bond_tasks' `stageTimesFor` for [userId]. Tests inject their own.
   final List<StageTime> Function(Task, TaskPrefs, DateTime nowUtc) stages;
@@ -46,6 +49,12 @@ class LocalTaskAlerts {
 
   /// At most this many pending alerts per task, nearest first.
   final int perTask;
+
+  /// Only alerts whose send time is within this long from now are scheduled (null: no limit). An endless
+  /// policy lists stages up to now + 7 days by default; with a horizon the default schedule reaches the horizon.
+  /// Documented limits: a phone that stays offline still fires the alerts already scheduled; past [budget]
+  /// overdue tasks that want the same instant the budget picks by notice id.
+  final Duration? horizon;
 
   final TaskClock clock;
   final AlertLabels labels;
@@ -212,6 +221,7 @@ class LocalTaskAlerts {
       perTask: perTask,
       budget: budget,
       labels: labels,
+      horizon: horizon,
     );
     final List<PendingAlert> list;
     try {

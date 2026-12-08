@@ -2,6 +2,11 @@
 
 ## 0.2.0 - unreleased
 Added
+- `StagePolicy` and `resolve_policy` (new `policy.py`): `overdue_after_minutes` (15), `due_window_minutes` (15, at most the overdue offset), `daily_at` (`start_of_day`|`end_of_day`), `max_past` (5; `None` = no end, `last` never true), `quiet_hours` (`all`|`none`), `none_silences_all` (remind -2 = no stage at all). Caps raise `ValueError`. Defaults reproduce today's stages exactly.
+- `current_stage`, `stage_times` (+ `through=`), `sweep_due` take `policy=`; `max_past` stays a parameter and must agree with the policy (`ValueError`). `sendable(policy=)`. Between the due window and past 0 nothing is current. An endless listing is bounded by `through`, else 7 days after `now`.
+- Endless sweep (`max_past=None`): no lower bound on `due_at`; `grandfather_before` is then a query filter (no rows written) and must stay in the call for good.
+- Changed default: `max_past` is validated: None or 0..3660; other values, accepted before, now raise `ValueError` (also on the no-policy path). `sweep_due(max_past=)` defaults to "not given" (same result: 5).
+- Optional app-owned `tasks.snoozed_until` (NOT in `TASK_COLUMNS`; read with `getattr`): a stage starting before it is never current, listed or delivered (`deliver_pending` marks a queued one superseded). The app clears it on a deadline edit.
 - `bond_tasks_py.routes.make_tasks_router(...)` (new file; needs extra `http` = fastapi; the package never imports it):
   list, summary, today, get, create, update, complete, reopen, cancel, delete, checklist tick, and settings get/put
   (only with `settings_model`). `error_map(TaskError) -> (status, body)`, `item_extras(task)`, `extra_where_for(request,

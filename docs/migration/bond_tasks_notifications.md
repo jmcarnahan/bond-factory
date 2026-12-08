@@ -76,3 +76,13 @@ sets it. The demo uses the coordinator as its only alert wiring.
   assignee has no button.
 - The simulator lane (`docs/test/MOBILE.md`): permission, one local notification with three buttons, Done, Snooze, Cancel.
 - Not provable without a device: a real Apple push, and the order of the two notification delegates on a physical phone.
+
+## 2026-12-07 configurable stages
+Nothing to do for an app that passes no policy. To opt in, put the same `StagePolicy` in the `TaskPrefs` you pass and in
+`updatePrefs(prefs)`, with the same values on every client and the server. Phone alerts take an optional
+`LocalTaskAlerts(horizon: Duration?)`: it limits scheduling to that far ahead. It is off by default (no limit).
+- A stage that starts before `Task.snoozedUntil` is not listed, so it is not scheduled.
+  An offline phone still fires alerts it had already scheduled.
+- With the daily stage at the end of the day every overdue task wants the same instant. Past the budget (60) the phone picks
+  by notice id.
+- A real-phone check of local alerts under a policy is not done.

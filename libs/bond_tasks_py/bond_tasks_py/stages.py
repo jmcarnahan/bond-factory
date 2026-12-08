@@ -8,18 +8,20 @@ import calendar
 import hashlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from types import EllipsisType
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from bond_tasks_py.due import valid_zone
 from bond_tasks_py.models import MORNING_OF, NO_REMINDER, USE_DEFAULT_REMINDER, TaskStatus, reminder_setting
+from bond_tasks_py.policy import MAX_PAST_LIMIT, StagePolicy, resolve_policy
 from bond_tasks_py.protocols import UserPrefs
 from bond_tasks_py.quiet import next_work_start, sendable
 from bond_tasks_py.timeutil import local_to_utc, to_naive_utc
 
 FNV_OFFSET = 2166136261
 FNV_PRIME = 16777619
-DUE_WINDOW = timedelta(minutes=15)  # the due stage lasts this long
+DUE_WINDOW = timedelta(minutes=15)  # the default length of the due stage (``StagePolicy.due_window_minutes``)
 MAX_LEAD_MINUTES = 10080  # a larger stored lead is accepted on input and treated as this when it is used
 
 
@@ -79,14 +81,24 @@ def _lead(task: Any, prefs: UserPrefs) -> int | None:
     return lead if lead > 0 else None
 
 
-class _Plan:
-    """The stage geometry of one task for one recipient."""
+LISTING_LOOKAHEAD = timedelta(days=7)  # the listing bound of an endless series without ``through``
 
-    def __init__(self, task: Any, prefs: UserPrefs, zone: str, max_past: int) -> None:
-        self.prefs, self.zone, self.max_past = prefs, zone, max_past
+
+class _Plan:
+    """The stage geometry of one task for one recipient under one policy."""
+
+    def __init__(self, task: Any, prefs: UserPrefs, zone: str, policy: StagePolicy) -> None:
+        self.prefs, self.zone, self.policy = prefs, zone, policy
+        self.max_past = policy.max_past
+        self.overdue = timedelta(minutes=policy.overdue_after_minutes)
+        self.window = timedelta(minutes=policy.due_window_minutes)
+        self.daily = prefs.end_of_day if policy.daily_at == "end_of_day" else prefs.start_of_day
         self.due_at: datetime = to_naive_utc(task.due_at)
         self.local_due = self.due_at.replace(tzinfo=UTC).astimezone(ZoneInfo(zone)).date()
         self.close_at = self._close_at(task)
+        snoozed = getattr(task, "snoozed_until", None)
+        self.snoozed = None if snoozed is None else to_naive_utc(snoozed)
+        self.first = 0 if self.past_at(0) < self.past_at(1) else 1  # past 0 is omitted when it is not before past 1
 
     def _close_at(self, task: Any) -> datetime | None:
         setting = reminder_setting(task)
@@ -100,44 +112,69 @@ class _Plan:
 
     def past_at(self, seq: int) -> datetime:
         if seq == 0:
-            return self.due_at + DUE_WINDOW
-        return local_to_utc(self.local_due + timedelta(days=seq), self.prefs.start_of_day, self.zone)
+            return self.due_at + self.overdue
+        return local_to_utc(self.local_due + timedelta(days=seq), self.daily, self.zone)
 
-    def past_seq(self, now: datetime) -> int:
-        """The largest k whose start instant ``past_at(k)`` is not after ``now``: decided by instants, so a
-        start_of_day inside a daylight-saving gap or overlap flips exactly at the listed time."""
+    def past_seq(self, now: datetime) -> int | None:
+        """The largest existing k whose start instant ``past_at(k)`` is not after ``now``, or None before the first
+        one: decided by instants, so a wall time inside a daylight-saving gap or overlap flips exactly at the
+        listed time."""
         local = now.replace(tzinfo=UTC).astimezone(ZoneInfo(self.zone))
         seq = max((local.date() - self.local_due).days + 1, 0)
         while seq > 0 and self.past_at(seq) > now:
             seq -= 1
         while self.past_at(seq + 1) <= now:
             seq += 1
+        if seq == 0 and (self.first == 1 or self.past_at(0) > now):
+            return None
         return seq
 
     def at(self, now: datetime) -> StageTime | None:
-        """The stage current at ``now`` (naive UTC), whether or not it may be sent."""
+        """The stage current at ``now`` (naive UTC), whether or not it may be sent. None in a gap, after the
+        series ends, and for a stage that starts before ``snoozed_until``."""
+        stage = self._raw_at(now)
+        return None if stage is None or self.snoozed_over(stage) else stage
+
+    def snoozed_over(self, stage: StageTime) -> bool:
+        return self.snoozed is not None and stage.at < self.snoozed
+
+    def _raw_at(self, now: datetime) -> StageTime | None:
         if now < self.due_at:
             if self.close_at is not None and now >= self.close_at:
                 return StageTime("close", 0, self.close_at)
             return None
-        if now < self.due_at + DUE_WINDOW:
+        if now < self.due_at + self.window:
             return StageTime("due", 0, self.due_at)
         seq = self.past_seq(now)
-        if seq > self.max_past:
+        if seq is None or (self.max_past is not None and seq > self.max_past):
             return None
         return StageTime("past", seq, self.past_at(seq), last=seq == self.max_past)
 
+    def past_range(self, low: datetime, high: datetime | None) -> range:
+        """The seqs that can start within [low, high] (a little more is fine: the caller filters exactly)."""
+        low_day = low.replace(tzinfo=UTC).astimezone(ZoneInfo(self.zone)).date()
+        first = max(self.first, 1, (low_day - self.local_due).days - 1)
+        end = self.max_past
+        if high is not None:
+            last = (high.replace(tzinfo=UTC).astimezone(ZoneInfo(self.zone)).date() - self.local_due).days + 1
+            end = last if end is None else min(end, last)
+        if self.max_past is None:
+            end = min(end if end is not None else first, first + MAX_PAST_LIMIT - 1)  # an endless listing stays finite
+        return range(first, (end if end is not None else first - 1) + 1)
 
-def _plan(task: Any, prefs: UserPrefs, tz: str, max_past: int) -> _Plan | None:
+
+def _plan(task: Any, prefs: UserPrefs, tz: str, policy: StagePolicy) -> _Plan | None:
     if task.status != TaskStatus.OPEN.value or task.due_date is None or task.due_at is None:
         return None
-    return _Plan(task, prefs, effective_zone(prefs, tz), max_past)
+    if policy.none_silences_all and reminder_setting(task) == NO_REMINDER:
+        return None
+    return _Plan(task, prefs, effective_zone(prefs, tz), policy)
 
 
 def _with_send_at(task: Any, plan: _Plan, stage: StageTime) -> StageTime:
     """``send_at``: the stage start when it may be sent then, else the next start of the work day when the same
     stage and sequence is still current, else None (it is superseded and never sent)."""
-    if sendable(task, stage.stage, plan.prefs, plan.zone, stage.at):
+    if sendable(task, stage.stage, plan.prefs, plan.zone, stage.at, policy=plan.policy):
         send_at: datetime | None = stage.at
     else:
         later = next_work_start(plan.prefs, plan.zone, stage.at)
@@ -146,29 +183,42 @@ def _with_send_at(task: Any, plan: _Plan, stage: StageTime) -> StageTime:
     return StageTime(stage.stage, stage.seq, stage.at, stage.last, send_at)
 
 
-def current_stage(task: Any, prefs: UserPrefs, tz: str, now: datetime, *, max_past: int = 5) -> StageTime | None:
+def current_stage(task: Any, prefs: UserPrefs, tz: str, now: datetime, *, policy: StagePolicy | None = None,
+                  max_past: int | None | EllipsisType = ...) -> StageTime | None:
     """The one stage current for this recipient at ``now`` (naive UTC), or None. It is the stage regardless of
     quiet hours: ask ``quiet.sendable`` whether it may go out now. Which recipients get which stage is
-    ``sweep.default_recipients``."""
-    plan = _plan(task, prefs, tz, max_past)
+    ``sweep.default_recipients``. ``max_past`` and ``policy`` must agree when both are given (``ValueError``);
+    ``max_past=None`` alone means no end."""
+    plan = _plan(task, prefs, tz, resolve_policy(policy, max_past))
     stage = plan.at(to_naive_utc(now)) if plan else None
     return _with_send_at(task, plan, stage) if plan and stage else None
 
 
-def stage_times(task: Any, prefs: UserPrefs, tz: str, now: datetime, *, max_past: int = 5,
-                past_days: int = 7) -> list[StageTime]:
+def stage_times(task: Any, prefs: UserPrefs, tz: str, now: datetime, *, policy: StagePolicy | None = None,
+                max_past: int | None | EllipsisType = ..., past_days: int = 7,
+                through: datetime | None = None) -> list[StageTime]:
     """The stage starts of the task for the responsible user: close (if any), due, then the past series up to
     ``max_past``, each with when a sweep first sends it. Stages that start more than ``past_days`` before ``now``
-    are left out (``past_days`` is a window, not a cap on the series). The "past 0" stage is left out when the
-    first morning comes at or before ``due_at`` plus 15 minutes: it could never be current."""
-    plan = _plan(task, prefs, tz, max_past)
+    are left out (``past_days`` is a window, not a cap on the series), and so are stages after ``through``. An
+    endless series (``max_past`` None) with no ``through`` stops 7 days after ``now``: a listing is always finite
+    and only the seqs of that window are built, never more than 3660 past stages (the cap of ``max_past``,
+    also when ``through`` is far). Stages that start before ``snoozed_until`` are left out. The "past 0" stage is left out when it does not start before the first daily one: it could never be current."""
+    policy = resolve_policy(policy, max_past)
+    plan = _plan(task, prefs, tz, policy)
     if plan is None:
         return []
+    now = to_naive_utc(now)
+    low = now - timedelta(days=past_days)
+    high = to_naive_utc(through) if through is not None else None
+    if through is None and policy.max_past is None:
+        high = now + LISTING_LOOKAHEAD
     stages = []
     if plan.close_at is not None:
         stages.append(StageTime("close", 0, plan.close_at))
     stages.append(StageTime("due", 0, plan.due_at))
-    first = 0 if plan.past_at(0) < plan.past_at(1) else 1
-    stages += [StageTime("past", seq, plan.past_at(seq), last=seq == max_past) for seq in range(first, max_past + 1)]
-    oldest = to_naive_utc(now) - timedelta(days=past_days)
-    return [_with_send_at(task, plan, stage) for stage in stages if stage.at >= oldest]
+    if plan.first == 0:
+        stages.append(StageTime("past", 0, plan.past_at(0), last=policy.max_past == 0))
+    stages += [StageTime("past", seq, plan.past_at(seq), last=seq == policy.max_past)
+               for seq in plan.past_range(low, high)]
+    return [_with_send_at(task, plan, s) for s in stages
+            if s.at >= low and (high is None or s.at <= high) and not plan.snoozed_over(s)]

@@ -230,6 +230,7 @@ The fake clock: `/today` and `/inbox` show a strip with `<page>.clock-now` (an I
     "overdue" appears on no event.
 14. **Past-due series.** Tick the clock day by day from the due time: one notice each morning at the start of the work day
     (08:00 local), the last one marked "Last reminder", none after it (5 mornings by default). The task still shows as overdue.
+    (These are the default timing; with a `StagePolicy` see `docs/contracts/notices.md`, Configurable stages.)
 15. **Quiet hours in words.** On `/todo-settings` the quiet hours sentence names the hours (after the end of the work day
     until its start). Move the end of the work day: a date-only TODO's notice arrives at the new time, and a TODO timed for
     the evening still alerts in the evening.

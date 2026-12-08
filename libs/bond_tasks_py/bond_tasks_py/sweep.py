@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from types import EllipsisType
 from typing import Any
 
 from sqlalchemy import select
@@ -13,6 +14,7 @@ from bond_tasks_py.due import backfill_due_at
 from bond_tasks_py.models import TaskStatus
 from bond_tasks_py.notify_protocols import STAGES, Compose, Recipients, TransactionalNotifier
 from bond_tasks_py.permissions import DefaultPermissions
+from bond_tasks_py.policy import StagePolicy, resolve_policy
 from bond_tasks_py.protocols import Permissions, Preferences, UserPrefs
 from bond_tasks_py.quiet import sendable
 from bond_tasks_py.stages import (
@@ -72,7 +74,7 @@ class _Pending:
     token: str
 
 
-def _pending_for_task(session: Any, task: Any, *, now: datetime, tz: str, max_past: int,
+def _pending_for_task(session: Any, task: Any, *, now: datetime, tz: str, policy: StagePolicy,
                       recipients: Recipients | None, prefs_of: Any) -> list[_Pending]:
     asked: dict[str, list[str]] = {}
 
@@ -83,7 +85,7 @@ def _pending_for_task(session: Any, task: Any, *, now: datetime, tz: str, max_pa
         return asked[stage_name]
 
     def current_of(user: str) -> StageTime | None:
-        return current_stage(task, prefs_of(user), tz, now, max_past=max_past)
+        return current_stage(task, prefs_of(user), tz, now, policy=policy)
 
     responsible = task.assigned_user_id or task.owner_user_id
     candidates: set[str] = set()
@@ -98,14 +100,14 @@ def _pending_for_task(session: Any, task: Any, *, now: datetime, tz: str, max_pa
         stage = current_of(user)
         if stage is None or user not in users_of(stage.stage):
             continue
-        if not sendable(task, stage.stage, prefs, effective_zone(prefs, tz), now):
+        if not sendable(task, stage.stage, prefs, effective_zone(prefs, tz), now, policy=policy):
             continue
         found.append(_Pending(notice_id(task.id, user, stage.stage, stage.seq, token), task, user, prefs, stage,
                               token))
     return found
 
 
-def _grandfather_rows(session: Any, task: Any, *, now: datetime, tz: str, max_past: int,
+def _grandfather_rows(session: Any, task: Any, *, now: datetime, tz: str, policy: StagePolicy,
                       recipients: Recipients | None, prefs_of: Any) -> list[dict]:
     """A skipped ledger row for every stage (close, due, past up to ``max_past``) of every user who could be sent
     one, so no later pass claims any of them."""
@@ -116,7 +118,7 @@ def _grandfather_rows(session: Any, task: Any, *, now: datetime, tz: str, max_pa
     token = deadline_token(task)
     rows = []
     for user in sorted(users):
-        for stage in stage_times(task, prefs_of(user), tz, now, max_past=max_past, past_days=36500):
+        for stage in stage_times(task, prefs_of(user), tz, now, policy=policy, past_days=36500):
             payload = payload_of(title=task.title, body="", due_at=task.due_at, priority=task.priority,
                                  route=f"/tasks/{task.id}", actions=(), last=stage.last)
             rows.append({"id": notice_id(task.id, user, stage.stage, stage.seq, token), "task_id": task.id,
@@ -143,8 +145,9 @@ def _row_of(item: _Pending, *, now: datetime, since: datetime | None, compose: C
 def sweep_due(session: Any, *, task_model: Any, ledger_model: Any, outbox_model: Any = None, now: datetime,
               prefs: Preferences, tz: str = "UTC", transactional: Sequence[TransactionalNotifier] = (),
               channels: Sequence[str] = (), recipients: Recipients | None = None, compose: Compose | None = None,
-              permissions: Permissions | None = None, since: datetime | None = None, max_past: int = 5,
-              limit: int = 500, grandfather_before: datetime | None = None) -> SweepResult:
+              permissions: Permissions | None = None, since: datetime | None = None,
+              max_past: int | None | EllipsisType = ..., limit: int = 500, grandfather_before: datetime | None = None,
+              policy: StagePolicy | None = None) -> SweepResult:
     """Claim and queue the current stage per (task, recipient). Flushes, never commits.
 
     ``Preferences.for_user`` is called once per user within one call. When a claim batch fails because a
@@ -153,11 +156,20 @@ def sweep_due(session: Any, *, task_model: Any, ledger_model: Any, outbox_model:
     loses no notice: the next sweep retries it while its stage is current, and one bad row never blocks the
     others. Ledger statuses: "claimed" and "skipped" (before ``since``).
 
+    ``policy`` (``StagePolicy``) sets the stage rules; ``max_past`` is the older way to set its ``max_past`` and
+    must agree with it when both are given (``ValueError``, raised before any query). Neither given: today's
+    rules, five mornings. With ``max_past=None`` the series has no end: every open dated task whose ``due_at`` is
+    at most a lead window ahead is read on each sweep (one SELECT per ``limit`` tasks, no write when idle), so the
+    cost grows with the open task count. A task whose ``snoozed_until`` (an optional column the app owns; read
+    only) is after a stage's start never gets that stage.
+
     ``grandfather_before`` is for switching the sweep on over old data: a task whose ``due_at`` is before it gets a
     "skipped" ledger row for EVERY stage (close, due, and the past series up to ``max_past``), so no later pass
-    claims it and no notice tail follows. A task due at or after it is untouched. Rows with a NULL ``due_at`` are
-    invisible to the sweep, and the built-in ``backfill_due_at`` fills at most ``limit`` rows per call, so a large
-    adopter backfills to completion first and only then passes the activation time here.
+    claims it and no notice tail follows. A task due at or after it is untouched. With ``max_past=None`` no row
+    is written: the cut-off is a query filter (``due_at >= grandfather_before``) and older tasks are never
+    candidates, so it must stay in the call for good (dropping it makes them candidates again). Rows with a NULL
+    ``due_at`` are invisible to the sweep, and the built-in ``backfill_due_at`` fills at most ``limit`` rows per
+    call, so a large adopter backfills to completion first and only then passes the activation time here.
 
     Recipients are asked only for the stage that is current for the responsible user or the owner. An idle
     sweep (everything already claimed) issues no INSERT and composes nothing: the ledger is asked which notice
@@ -172,6 +184,7 @@ def sweep_due(session: Any, *, task_model: Any, ledger_model: Any, outbox_model:
     Tasks are read in pages of ``limit`` in task id order (rows are claimed in task id, user id order, so
     concurrent workers never lock in opposite orders); every candidate is visited in one call. ``channels`` are
     outbox channel names and need ``outbox_model``."""
+    policy = resolve_policy(policy, max_past)  # first: a conflict raises before anything is read
     if channels and outbox_model is None:
         raise ValueError("channels need an outbox_model")
     ensure_savepoint_safe(session)
@@ -190,12 +203,19 @@ def sweep_due(session: Any, *, task_model: Any, ledger_model: Any, outbox_model:
     ledger = table_of(ledger_model)
     claimed = skipped = queued = errors = 0
     # a task whose last notice is over (past its mornings, whatever the zone) is no candidate any more
-    oldest = now - timedelta(days=max_past + 3)
+    endless = policy.max_past is None
+    # a task is a candidate while its last past stage can be current, or while its due window (up to 7 days) lasts
+    oldest = None if endless else now - max(timedelta(days=policy.max_past + 3),
+                                            timedelta(days=1, minutes=policy.due_window_minutes))
     last_id = None
     while True:
         query = select(task_model).where(
             task_model.status == TaskStatus.OPEN.value, task_model.due_at.is_not(None),
-            task_model.due_at <= now + timedelta(minutes=MAX_LEAD_MINUTES), task_model.due_at >= oldest)
+            task_model.due_at <= now + timedelta(minutes=MAX_LEAD_MINUTES))
+        if oldest is not None:
+            query = query.where(task_model.due_at >= oldest)
+        elif grandfather_before is not None:
+            query = query.where(task_model.due_at >= grandfather_before)
         if last_id is not None:
             query = query.where(task_model.id > last_id)
         tasks = session.execute(query.order_by(task_model.id).limit(limit)).scalars().all()
@@ -205,11 +225,11 @@ def sweep_due(session: Any, *, task_model: Any, ledger_model: Any, outbox_model:
         found: list[_Pending] = []
         old_rows: list[dict] = []
         for task in tasks:
-            if grandfather_before is not None and task.due_at < grandfather_before:
-                old_rows += _grandfather_rows(session, task, now=now, tz=tz, max_past=max_past,
+            if grandfather_before is not None and not endless and task.due_at < grandfather_before:
+                old_rows += _grandfather_rows(session, task, now=now, tz=tz, policy=policy,
                                               recipients=recipients, prefs_of=prefs_of)
                 continue
-            found += _pending_for_task(session, task, now=now, tz=tz, max_past=max_past, recipients=recipients,
+            found += _pending_for_task(session, task, now=now, tz=tz, policy=policy, recipients=recipients,
                                        prefs_of=prefs_of)
         have = existing_ids(session, ledger, [item.id for item in found] + [row["id"] for row in old_rows])
         rows = [_row_of(item, now=now, since=since, compose=compose, permissions=permissions)

@@ -60,6 +60,7 @@ from bond_tasks_py.outbox import (
     deliver_pending,
 )
 from bond_tasks_py.permissions import DefaultPermissions
+from bond_tasks_py.policy import StagePolicy, resolve_policy
 from bond_tasks_py.protocols import (
     LINK_KIND_CONTACT,
     AfterWrite,
@@ -120,7 +121,7 @@ __all__ = [
     "TASK_USER_SETTINGS_COLUMNS", "USE_DEFAULT_REMINDER", "AfterWrite", "CalendarMirror", "ChecklistInput",
     "Compose", "DefaultPermissions", "DeliverResult", "LinkInput", "LinkResolver", "MirrorDraft", "MirrorPointer",
     "MirrorProviders", "MirrorStatus", "MirroredEvent", "Notice", "NoticeLedgerMixin", "NoticeOutboxMixin",
-    "Notifier", "Permissions", "Preferences", "Recipients", "SettingsUpdate", "StageTime",
+    "Notifier", "Permissions", "Preferences", "Recipients", "SettingsUpdate", "StagePolicy", "StageTime",
     "StoredPreferences", "SweepResult", "TaskCreate", "TaskError", "TaskFilters", "TaskLinkIndexMixin",
     "TaskRoute", "TaskStatus", "TaskUpdate", "TaskUserSettingsMixin", "TasksMixin", "TodayResult",
     "TransactionalNotifier", "UserPrefs", "apply_extras", "apply_notice_action", "backfill_due_at", "cancel",
@@ -129,7 +130,7 @@ __all__ = [
     "effective_zone", "end_of_day_due", "ensure_savepoint_safe", "fnv1a31", "get", "get_settings", "in_quiet_hours", "is_overdue",
     "list_tasks", "local_day_bounds", "make_link_hook", "mark_mirror", "mirror_eligible", "next_local_time",
     "next_work_start", "notice_id", "notice_recipients", "prune_ledger", "recompute_day_due", "reindex_links", "remove_event",
-    "remove_links", "reopen", "retarget_links", "sendable", "service", "set_checklist_item", "settings_item", "settings_overridden", "settings_routes", "settings_verdict_for", "sqlite_savepoint_setup",
+    "remove_links", "reopen", "resolve_policy", "retarget_links", "sendable", "service", "set_checklist_item", "settings_item", "settings_overridden", "settings_routes", "settings_verdict_for", "sqlite_savepoint_setup",
     "stage_times", "summary", "sweep_due", "sync_mirror", "sync_routes", "task_item", "task_items", "today",
     "update", "update_settings", "valid_zone", "verdict_for", "viewer_today",
 ]

@@ -7,7 +7,8 @@ import 'alert_labels.dart';
 import 'alert_plugin.dart';
 
 /// The alerts wanted at [now], nearest first: only stages with a send time later than now + 2 s, none
-/// for a stage in [handledElsewhere], at most [perTask] per task, at most [budget] in total.
+/// for a stage in [handledElsewhere], at most [perTask] per task, at most [budget] in total. With [horizon] a
+/// request whose send time is after `now + horizon` is dropped too (null: no limit).
 List<AlertRequest> planAlerts({
   required List<Task> tasks,
   required DateTime now,
@@ -18,15 +19,17 @@ List<AlertRequest> planAlerts({
   required int perTask,
   required int budget,
   required AlertLabels labels,
+  Duration? horizon,
 }) {
-  final horizon = now.add(const Duration(seconds: 2));
+  final soon = now.add(const Duration(seconds: 2));
+  final limit = horizon == null ? null : now.add(horizon);
   final all = <AlertRequest>[];
   for (final t in tasks) {
     if (!t.isOpen) continue;
     final mine = <AlertRequest>[];
     for (final s in stages(t, prefs, now)) {
       final at = s.sendAt;
-      if (at == null || !at.isAfter(horizon)) continue;
+      if (at == null || !at.isAfter(soon) || (limit != null && at.isAfter(limit))) continue;
       if (handledElsewhere.contains(s.stage)) continue;
       mine.add(_request(t, s, at, userId, labels));
     }

@@ -38,6 +38,7 @@ await repo.create(const TaskDraft(title: 'Send the estimate', dueDate: '2026-03-
   the owner), `currentStage`, `stageOf` (`upcoming` / `close` / `due` / `past` for a banner),
   `isSendableNow`, `deadlineToken`, `noticeId`, `fnv1a31`, `inQuietHours`. They use `DateTime(y, m, d, h, min)`
   in the device zone and no zone database; the shared cases are in `fixtures/tasks/stage_times.json`.
+- Reminder policy: `TaskPrefs(policy: StagePolicy(...))` sets `overdueAfterMinutes`, `dueWindowMinutes`, `dailyAt` (`DailyAt.startOfDay` / `endOfDay`), `maxPast` (int, or null for no end: `last` is never true), `quietHours` (`QuietHours.all` / `none`) and `noneSilencesAll`; the defaults are the old fixed model. `stageTimes(..., through:)` bounds a listing (an endless series lists to now + 7 days without it). `due` is current for `dueWindowMinutes`; after it nothing is current until past 0. `Task.snoozedUntil` reads the app's `snoozed_until` extra (never in `toJson`): stages that start before it are not listed, current or sent. When you set `overdueAfterMinutes` also set `dueWindowMinutes` (the window may not exceed it). `StagePolicy.fromJson` clamps out-of-range server values to the caps. Shared cases: `fixtures/tasks/stage_policy.json`.
   Limit: a date-only task of another user with no `dueAt` lists only the morning stages, because the device
   does not know that user's end of day.
 - `ZoneReporter(source, settingsApi).reportIfChanged()`: sends `{time_zone}` when the device zone differs from

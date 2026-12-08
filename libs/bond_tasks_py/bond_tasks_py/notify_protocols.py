@@ -51,5 +51,6 @@ class Recipients(Protocol):
     def for_stage(self, session: Any, task: Any, stage: str) -> list[str]: ...
 
 
-# (task, stage, seq, prefs) -> (title, body). `last` is not passed: compare seq with the max_past given to sweep_due.
+# (task, stage, seq, prefs) -> (title, body). `last` is not passed: compare seq with the max_past given to sweep_due
+# (with max_past None there is no end and no last notice).
 Compose = Callable[[Any, str, int, UserPrefs], tuple[str, str]]
