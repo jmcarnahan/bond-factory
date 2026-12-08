@@ -28,12 +28,12 @@ def next_work_start(prefs: UserPrefs, zone: str, now: datetime) -> datetime:
     return next_local_time(now, prefs.start_of_day, zone)
 
 
-def sendable(task: Any, stage: str, prefs: UserPrefs, zone: str, now: datetime, *, seq: int | None = None,
+def sendable(task: Any, stage: str, prefs: UserPrefs, zone: str, now: datetime, *,
              policy: StagePolicy | None = None) -> bool:
     """May a notice of ``stage`` go out at ``now``? The due stage always may (it lasts 15 minutes by default). The
     close stage of a task with an explicit time may too: the user chose that time. Everything else (the close
     stage of a date-only task, every past stage) waits for the work day. A policy with ``quiet_hours="none"``
-    sends every stage at any hour. ``seq`` is accepted for callers that have it and is not used yet."""
+    sends every stage at any hour."""
     if policy is not None and policy.quiet_hours == "none":
         return True
     if stage == "due":

@@ -100,7 +100,7 @@ def _pending_for_task(session: Any, task: Any, *, now: datetime, tz: str, policy
         stage = current_of(user)
         if stage is None or user not in users_of(stage.stage):
             continue
-        if not sendable(task, stage.stage, prefs, effective_zone(prefs, tz), now, seq=stage.seq, policy=policy):
+        if not sendable(task, stage.stage, prefs, effective_zone(prefs, tz), now, policy=policy):
             continue
         found.append(_Pending(notice_id(task.id, user, stage.stage, stage.seq, token), task, user, prefs, stage,
                               token))

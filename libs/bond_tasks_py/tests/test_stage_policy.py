@@ -45,7 +45,7 @@ def test_fixture_case(case):
         current = current_stage(task, prefs, tz, now, policy=policy)
         expected = probe["current"]
         assert (None if current is None else {"stage": current.stage, "seq": current.seq}) == expected, probe["now"]
-        ok = current is not None and sendable(task, current.stage, prefs, zone, now, seq=current.seq, policy=policy)
+        ok = current is not None and sendable(task, current.stage, prefs, zone, now, policy=policy)
         assert ok is probe["sendable"], probe["now"]
 
 
@@ -65,7 +65,7 @@ def test_policy_with_the_legacy_max_past_gives_the_legacy_expected_results(case)
         assert current is None and case["sendable"] is False
         return
     assert {"stage": current.stage, "seq": current.seq, "at": fmt_z(current.at), "last": current.last} == expected
-    assert sendable(task, current.stage, prefs, zone, now, seq=current.seq, policy=policy) is case["sendable"]
+    assert sendable(task, current.stage, prefs, zone, now, policy=policy) is case["sendable"]
 
 
 def test_resolve_rules():
@@ -155,7 +155,7 @@ def test_sendable_forms():
     task = _task()
     assert sendable(task, "past", prefs, zone, night) is False  # the five-argument call
     assert sendable(task, "past", prefs, zone, night, policy=StagePolicy()) is False
-    assert sendable(task, "past", prefs, zone, night, seq=3, policy=StagePolicy(quiet_hours="none")) is True
+    assert sendable(task, "past", prefs, zone, night, policy=StagePolicy(quiet_hours="none")) is True
     assert sendable(task, "close", prefs, zone, night, policy=StagePolicy(quiet_hours="none")) is True
 
 

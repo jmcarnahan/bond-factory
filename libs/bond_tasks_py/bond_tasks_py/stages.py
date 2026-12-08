@@ -174,7 +174,7 @@ def _plan(task: Any, prefs: UserPrefs, tz: str, policy: StagePolicy) -> _Plan | 
 def _with_send_at(task: Any, plan: _Plan, stage: StageTime) -> StageTime:
     """``send_at``: the stage start when it may be sent then, else the next start of the work day when the same
     stage and sequence is still current, else None (it is superseded and never sent)."""
-    if sendable(task, stage.stage, plan.prefs, plan.zone, stage.at, seq=stage.seq, policy=plan.policy):
+    if sendable(task, stage.stage, plan.prefs, plan.zone, stage.at, policy=plan.policy):
         send_at: datetime | None = stage.at
     else:
         later = next_work_start(plan.prefs, plan.zone, stage.at)
